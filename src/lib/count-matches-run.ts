@@ -1,16 +1,27 @@
-import * as path from 'node:path';
 import type { CountMatchesInput } from '../tools/tool-inputs.js';
 import type { CountMatchesToolResult, FileMatchAggregation, ToolContext, TruncationReason } from '../types.js';
+import {
+    GREP_COUNT_TOTALS_PERF_WARNING,
+    INCLUDE_HIDDEN_UNSUPPORTED_ON_GREP,
+    prependGrepFallbackWarnings,
+} from './grep-fallback.js';
+import { relativizeFileAggregationPaths } from './match-paths.js';
 import { buildCommonResult, formatRipgrepMaxFilesize, summarizeProcessDiagnostics } from './output.js';
 import { resolveAllowedRootSubset, resolveSearchTargets } from './paths.js';
 import { analyzeRipgrepRun, runGrepSearch, runProcess } from './process.js';
 import { RegexValidationError, validateSearchRegexPattern } from './regex-validate.js';
 import { buildRipgrepCountArgs } from './rg-count-args.js';
 import {
-  parseRipgrepCountLines,
-  parseRipgrepStatsSummary,
-  sumFileMatchCounts,
+    parseRipgrepCountLines,
+    parseRipgrepStatsSummary,
+    sumFileMatchCounts,
 } from './rg-count-parse.js';
+import { stderrCaptureBudget } from './search-bounds.js';
+import {
+    failureStateFromInfrastructure,
+    failureStateFromSearchToolError,
+    mergeStdoutAndParserTruncation,
+} from './truncation-from-subprocess.js';
 
 const REGEX_MODE_NOTE =
   'count_matches regex mode uses ripgrep `--engine default` (Rust regex), not PCRE2.';
@@ -20,21 +31,6 @@ const GREP_REGEX_UNSUPPORTED =
 
 const GREP_COUNT_NOTE =
   'grep backend: counts via `grep -Fro` (one output line per match); stdout volume scales with match count, unlike `rg --count-matches --stats --quiet`.';
-
-function displayPath(filePath: string, roots: readonly string[]): string {
-  const norm = path.normalize(filePath);
-  for (const root of roots) {
-    const rel = path.relative(root, norm);
-    if (rel === '' || (!rel.startsWith(`..${path.sep}`) && rel !== '..' && !path.isAbsolute(rel))) {
-      return rel === '' ? '.' : rel;
-    }
-  }
-  return filePath;
-}
-
-function relativizeByFile(rows: FileMatchAggregation[], roots: readonly string[]): FileMatchAggregation[] {
-  return rows.map((r) => ({ path: displayPath(r.path, roots), matchCount: r.matchCount }));
-}
 
 function buildFailedCountResult(
   ctx: ToolContext,
@@ -70,19 +66,6 @@ function buildFailedCountResult(
   };
 }
 
-function mergeTruncation(
-  stdoutTruncated: boolean,
-  parsedTruncated: boolean,
-): { truncated: boolean; truncationReason?: TruncationReason } {
-  if (stdoutTruncated) {
-    return { truncated: true, truncationReason: 'output_byte_limit' };
-  }
-  if (parsedTruncated) {
-    return { truncated: true, truncationReason: 'line_parse_limit' };
-  }
-  return { truncated: false };
-}
-
 /**
  * `count_matches` using ripgrep `--count-matches` (never `--json`).
  */
@@ -95,6 +78,14 @@ export async function runCountMatches(
   const caseSensitive = input.caseSensitive !== false;
   const includeHidden = input.includeHidden === true;
   const groupByFile = input.groupByFile;
+
+  if (includeHidden && ctx.backend === 'grep') {
+    return buildFailedCountResult(ctx, input, narrowedRoots, queryMode, {
+      warnings: prependGrepFallbackWarnings(ctx, [INCLUDE_HIDDEN_UNSUPPORTED_ON_GREP]),
+      completedSuccessfully: false,
+      truncated: false,
+    });
+  }
 
   if (queryMode === 'regex') {
     try {
@@ -115,7 +106,7 @@ export async function runCountMatches(
   }
 
   const targets = await resolveSearchTargets(narrowedRoots, input.path);
-  const stderrBudget = Math.min(256 * 1024, ctx.config.maxOutputBytes);
+  const stderrBudget = stderrCaptureBudget(ctx.config.maxOutputBytes);
 
   if (ctx.backend === 'rg') {
     const args = buildRipgrepCountArgs({
@@ -139,20 +130,22 @@ export async function runCountMatches(
     const analysis = analyzeRipgrepRun(raw);
 
     if (analysis.kind === 'infrastructure') {
+      const fail = failureStateFromInfrastructure(raw, analysis.reason);
       return buildFailedCountResult(ctx, input, narrowedRoots, queryMode, {
-        warnings: [...warnings, ...summarizeProcessDiagnostics(raw)],
+        warnings: [...warnings, ...fail.warnings],
         completedSuccessfully: false,
-        truncated: analysis.reason === 'timeout',
-        truncationReason: analysis.reason === 'timeout' ? 'timeout' : undefined,
+        truncated: fail.truncated,
+        truncationReason: fail.truncationReason,
       });
     }
 
     if (analysis.toolError) {
+      const fail = failureStateFromSearchToolError(raw);
       return buildFailedCountResult(ctx, input, narrowedRoots, queryMode, {
-        warnings: [...warnings, ...summarizeProcessDiagnostics(raw)],
+        warnings: [...warnings, ...fail.warnings],
         completedSuccessfully: false,
-        truncated: raw.stdoutTruncated,
-        truncationReason: raw.stdoutTruncated ? 'output_byte_limit' : undefined,
+        truncated: fail.truncated,
+        truncationReason: fail.truncationReason,
       });
     }
 
@@ -160,7 +153,7 @@ export async function runCountMatches(
       const stats = parseRipgrepStatsSummary(raw.stdout);
       const diag = summarizeProcessDiagnostics(raw);
       const parseFailed = stats === null && !raw.stdoutTruncated;
-      const { truncated, truncationReason } = mergeTruncation(
+      const { truncated, truncationReason } = mergeStdoutAndParserTruncation(
         raw.stdoutTruncated,
         parseFailed,
       );
@@ -192,12 +185,12 @@ export async function runCountMatches(
     }
 
     const rows = parseRipgrepCountLines(raw.stdout);
-    const relativized = relativizeByFile(rows, ctx.config.roots);
+    const relativized = relativizeFileAggregationPaths(rows, ctx.config.roots);
     const sorted = [...relativized].sort((a, b) => a.path.localeCompare(b.path));
     const totalMatchCount = sumFileMatchCounts(sorted);
     const filesWithMatches = sorted.length;
     const diag = summarizeProcessDiagnostics(raw);
-    const { truncated, truncationReason } = mergeTruncation(
+    const { truncated, truncationReason } = mergeStdoutAndParserTruncation(
       raw.stdoutTruncated,
       false,
     );
@@ -232,8 +225,8 @@ export async function runCountMatches(
   }
 
   warnings.push(GREP_COUNT_NOTE);
-  if (includeHidden) {
-    warnings.push('includeHidden: grep fallback does not mirror ripgrep hidden-file rules; verify results.');
+  if (!groupByFile) {
+    warnings.push(GREP_COUNT_TOTALS_PERF_WARNING);
   }
 
   const grepArgs = buildGrepCountArgs({
@@ -251,30 +244,32 @@ export async function runCountMatches(
   });
 
   if (analysis.kind === 'infrastructure') {
+    const fail = failureStateFromInfrastructure(raw, analysis.reason);
     return buildFailedCountResult(ctx, input, narrowedRoots, queryMode, {
-      warnings: [...warnings, ...summarizeProcessDiagnostics(raw)],
+      warnings: prependGrepFallbackWarnings(ctx, [...warnings, ...fail.warnings]),
       completedSuccessfully: false,
-      truncated: analysis.reason === 'timeout',
-      truncationReason: analysis.reason === 'timeout' ? 'timeout' : undefined,
+      truncated: fail.truncated,
+      truncationReason: fail.truncationReason,
     });
   }
   if (analysis.toolError) {
+    const fail = failureStateFromSearchToolError(raw);
     return buildFailedCountResult(ctx, input, narrowedRoots, queryMode, {
-      warnings: [...warnings, ...summarizeProcessDiagnostics(raw)],
+      warnings: prependGrepFallbackWarnings(ctx, [...warnings, ...fail.warnings]),
       completedSuccessfully: false,
-      truncated: raw.stdoutTruncated,
-      truncationReason: raw.stdoutTruncated ? 'output_byte_limit' : undefined,
+      truncated: fail.truncated,
+      truncationReason: fail.truncationReason,
     });
   }
 
   const aggregated = aggregateGrepCountOutput(raw.stdout);
-  const relativized = relativizeByFile(aggregated, ctx.config.roots);
+  const relativized = relativizeFileAggregationPaths(aggregated, ctx.config.roots);
   const sorted = [...relativized].sort((a, b) => a.path.localeCompare(b.path));
   const totalMatchCount = sumFileMatchCounts(sorted);
   const filesWithMatches = sorted.filter((r) => r.matchCount > 0).length;
   const byFile = groupByFile ? sorted : [];
   const diag = summarizeProcessDiagnostics(raw);
-  const { truncated, truncationReason } = mergeTruncation(raw.stdoutTruncated, false);
+  const { truncated, truncationReason } = mergeStdoutAndParserTruncation(raw.stdoutTruncated, false);
 
   const common = buildCommonResult(ctx, {
     queryMode,
@@ -285,7 +280,7 @@ export async function runCountMatches(
     totalMatchCount,
     truncated,
     truncationReason,
-    warnings: [...warnings, ...diag],
+    warnings: prependGrepFallbackWarnings(ctx, [...warnings, ...diag]),
     completedSuccessfully: true,
   });
   return {

@@ -1,47 +1,32 @@
-import * as path from 'node:path';
 import type { SearchRegexInput } from '../tools/tool-inputs.js';
-import type { SearchMatch, SearchRegexToolResult, ToolContext, TruncationReason } from '../types.js';
+import type { SearchRegexToolResult, ToolContext, TruncationReason } from '../types.js';
+import { prependGrepFallbackWarnings } from './grep-fallback.js';
 import {
-  aggregateMatchRecordsByPath,
-  buildCommonResult,
-  formatRipgrepMaxFilesize,
-  parseRipgrepJsonStream,
-  searchMatchToRecord,
-  summarizeProcessDiagnostics,
+    matchListTruncationFields,
+    matchListWarningLines,
+    matchRecordsFromLineOrientedParse,
+} from './match-list-from-parse.js';
+import {
+    aggregateMatchRecordsByPath,
+    buildCommonResult,
+    formatRipgrepMaxFilesize,
+    parseRipgrepJsonStream,
 } from './output.js';
 import { resolveAllowedRootSubset, resolveSearchTargets } from './paths.js';
 import { runRipgrepJson } from './process.js';
 import { RegexValidationError, validateSearchRegexPattern } from './regex-validate.js';
 import { buildRipgrepRegexSearchArgs } from './rg-regex-args.js';
+import { clampMaxResults, stderrCaptureBudget } from './search-bounds.js';
+import {
+    failureStateFromInfrastructure,
+    failureStateFromSearchToolError,
+} from './truncation-from-subprocess.js';
 
 const ENGINE_DOC_WARNING =
   'Regex engine: ripgrep `--engine default` (Rust regex, not PCRE2). Semantics differ from JavaScript RegExp; pre-check uses JS only as a best-effort.';
 
 const GREP_UNSUPPORTED =
-  'search_regex requires ripgrep (`rg`); this server is configured for the grep backend only.';
-
-function effectiveMaxResults(requested: number | undefined, configMax: number): number {
-  if (requested === undefined) return configMax;
-  return Math.max(1, Math.min(requested, configMax));
-}
-
-function displayPath(filePath: string, roots: readonly string[]): string {
-  const norm = path.normalize(filePath);
-  for (const root of roots) {
-    const rel = path.relative(root, norm);
-    if (rel === '' || (!rel.startsWith(`..${path.sep}`) && rel !== '..' && !path.isAbsolute(rel))) {
-      return rel === '' ? '.' : rel;
-    }
-  }
-  return filePath;
-}
-
-function relativizeMatches(matches: readonly SearchMatch[], roots: readonly string[]): SearchMatch[] {
-  return matches.map((m) => ({
-    ...m,
-    path: displayPath(m.path, roots),
-  }));
-}
+  'search_regex requires ripgrep (Rust regex + JSON stream output). GNU grep fallback cannot implement this tool.';
 
 function buildFailedRegexResult(
   ctx: ToolContext,
@@ -96,7 +81,7 @@ export async function runSearchRegex(
   }
 
   const targets = await resolveSearchTargets(narrowedRoots, input.path);
-  const maxResults = effectiveMaxResults(input.maxResults, ctx.config.maxResults);
+  const maxResults = clampMaxResults(input.maxResults, ctx.config.maxResults);
   const caseSensitive = input.caseSensitive !== false;
   const includeHidden = input.includeHidden === true;
 
@@ -109,13 +94,13 @@ export async function runSearchRegex(
 
   if (ctx.backend === 'grep') {
     return buildFailedRegexResult(ctx, input, narrowedRoots, {
-      warnings: [...warnings, GREP_UNSUPPORTED],
+      warnings: prependGrepFallbackWarnings(ctx, [...warnings, GREP_UNSUPPORTED]),
       completedSuccessfully: false,
       truncated: false,
     });
   }
 
-  const stderrBudget = Math.min(256 * 1024, ctx.config.maxOutputBytes);
+  const stderrBudget = stderrCaptureBudget(ctx.config.maxOutputBytes);
   const args = buildRipgrepRegexSearchArgs({
     pattern: input.pattern,
     searchPaths: targets,
@@ -135,33 +120,29 @@ export async function runSearchRegex(
   });
 
   if (analysis.kind === 'infrastructure') {
+    const fail = failureStateFromInfrastructure(raw, analysis.reason);
     return buildFailedRegexResult(ctx, input, narrowedRoots, {
-      warnings: [...warnings, ...summarizeProcessDiagnostics(raw)],
+      warnings: [...warnings, ...fail.warnings],
       completedSuccessfully: false,
-      truncated: analysis.reason === 'timeout',
-      truncationReason: analysis.reason === 'timeout' ? 'timeout' : undefined,
+      truncated: fail.truncated,
+      truncationReason: fail.truncationReason,
     });
   }
 
   if (analysis.toolError) {
+    const fail = failureStateFromSearchToolError(raw);
     return buildFailedRegexResult(ctx, input, narrowedRoots, {
-      warnings: [...warnings, ...summarizeProcessDiagnostics(raw)],
+      warnings: [...warnings, ...fail.warnings],
       completedSuccessfully: false,
-      truncated: raw.stdoutTruncated,
-      truncationReason: raw.stdoutTruncated ? 'output_byte_limit' : undefined,
+      truncated: fail.truncated,
+      truncationReason: fail.truncationReason,
     });
   }
 
   const parsed = parseRipgrepJsonStream(raw.stdout, maxResults, ctx.config.maxSnippetLength);
-  const matches = relativizeMatches(parsed.matches, ctx.config.roots).map((m) => searchMatchToRecord(m));
-  const truncated = parsed.hitResultCap || raw.stdoutTruncated;
-  let truncationReason: TruncationReason | undefined;
-  if (raw.stdoutTruncated) {
-    truncationReason = 'output_byte_limit';
-  } else if (parsed.hitResultCap) {
-    truncationReason = 'match_limit';
-  }
-  const diag = summarizeProcessDiagnostics(raw);
+  const matches = matchRecordsFromLineOrientedParse(parsed, ctx.config.roots);
+  const { truncated, truncationReason } = matchListTruncationFields(parsed, raw);
+  const warningLines = matchListWarningLines(parsed, raw, warnings);
   const common = buildCommonResult(ctx, {
     queryMode: 'regex',
     pattern: input.pattern,
@@ -171,7 +152,7 @@ export async function runSearchRegex(
     totalMatchCount: matches.length,
     truncated,
     truncationReason,
-    warnings: [...warnings, ...diag],
+    warnings: warningLines,
     completedSuccessfully: true,
   });
   const perFile = aggregateMatchRecordsByPath(matches);
