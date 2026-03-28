@@ -15,14 +15,18 @@ export default tseslint.config(
     languageOptions: {
       parserOptions: {
         projectService: {
-          allowDefaultProject: ['eslint.config.js', 'vitest.config.ts'],
+          allowDefaultProject: [
+            'eslint.config.js',
+            'vitest.config.ts',
+            'vitest.integration.config.ts',
+          ],
         },
         tsconfigRootDir: import.meta.dirname,
       },
     },
   },
   {
-    files: ['src/**/*.test.ts', 'vitest.config.ts'],
+    files: ['src/**/*.test.ts', 'test/**/*.test.ts', 'vitest.config.ts', 'vitest.integration.config.ts'],
     extends: [tseslint.configs.disableTypeChecked],
   },
   {
