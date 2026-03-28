@@ -17,8 +17,12 @@ on:
 jobs:
   markdown-link-check:
     runs-on: ubuntu-latest
+    # Node.js 20-based actions are deprecated on GitHub-hosted runners; prefer
+    # Node 24 for first-party and JS actions (see GitHub Actions changelog).
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Check links in root Markdown
         uses: gaurav-nelson/github-action-markdown-link-check@v1
