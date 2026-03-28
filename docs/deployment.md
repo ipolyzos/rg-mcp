@@ -1,0 +1,42 @@
+# Deployment notes
+
+rg-mcp is a **stdio** MCP server: the host process spawns **`node dist/index.js`**
+(or `rg-mcp` from `PATH` after `npm link` / global install) with environment
+variables set. There is no HTTP listener inside this repository.
+
+## Minimal checklist
+
+1. **Build:** `npm ci && npm run build` — ensure `dist/` exists.
+2. **Roots:** Set **`RG_MCP_ALLOWED_ROOTS`** to comma-separated absolute directories the server may search (canonical paths after `realpath`).
+3. **Backend:** Prefer **`RG_MCP_BACKEND=auto`** with **`rg`** on `PATH`, or **`rg`** / **`grep`** explicitly.
+4. **Limits:** Tune **`RG_MCP_MAX_OUTPUT_BYTES`**, **`RG_MCP_PROCESS_TIMEOUT_MS`**, **`RG_MCP_MAX_RESULTS`** for your workload.
+5. **Secrets:** Do not embed API keys in MCP config; secrets belong to the host, not in repo files committed with roots.
+
+## Docker
+
+See the repository **[Dockerfile](../Dockerfile)** for a multi-stage image that
+builds `dist/`, installs production dependencies, and includes **`ripgrep`**.
+Override **`RG_MCP_ALLOWED_ROOTS`** at **`docker run`** (and mount volumes read-only where possible).
+
+Example:
+
+```bash
+docker build -t rg-mcp:local .
+docker run --rm -i \
+  -e RG_MCP_ALLOWED_ROOTS=/work \
+  -v /path/to/repo:/work:ro \
+  rg-mcp:local
+```
+
+Use **`-i`** so stdio stays open for MCP.
+
+## Hardening
+
+- Run as **non-root** (the Dockerfile sets `USER node`).
+- Mount code **read-only** when the filesystem layout allows it.
+- See [SECURITY.md](../SECURITY.md) for threat model and reporting.
+
+## Further reading
+
+- [README.md](../README.md) — env reference, MCP client JSON example.
+- [client-contract.md](client-contract.md) — structured results and errors.
