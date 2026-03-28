@@ -6,26 +6,31 @@ stdio MCP server: **read-only** search with an explicit filesystem allowlist, **
 
 ## 1. Layered architecture
 
+Concrete modules live under `src/`; names below match what you will find in the tree (see also [contributing.md](contributing.md)).
+
 | Layer | Responsibility |
 |--------|------------------|
-| **Transport** | `StdioServerTransport`: stdin/stdout are MCP JSON-RPC only; nothing else on stdout. |
-| **MCP surface** | `McpServer`: tool definitions, Zod/JSON Schema for inputs and outputs. |
-| **Tool handlers** | Thin: validate args → search runner (e.g. `runSearchText`) → return `structuredContent`. |
-| **SearchService** | Build argv for `rg` or fallback `grep`, interpret exit codes, apply caps, map to shared result types. |
-| **PathGuard** | Resolve and verify all user paths stay under configured roots; actionable errors. |
-| **ProcessRunner** | `spawn(command, argv, { shell: false })`, byte limits, timeouts, no string shell. |
-| **Config** | Loaded at startup: roots, limits, backend preference; fail fast before listening. |
+| **Transport** | `StdioServerTransport` in `src/server.ts`: stdin/stdout are MCP JSON-RPC only; nothing else on stdout. |
+| **MCP surface** | `McpServer` in `src/server.ts`; tool schemas in `src/tools/register-tools.ts` (Zod input/output, JSON Schema). |
+| **Tool handlers** | `src/tools/handlers/*.ts`: thin wrappers — validate args → call a search runner → return `structuredContent`. |
+| **Search runners** | `src/lib/literal-search.ts` (`runSearchText`), `regex-search.ts` (`runSearchRegex`), `count-matches-run.ts` (`runCountMatches`), `search-in-files-run.ts` (`runSearchInFiles`). Build argv via `rg-*-args.ts`, interpret `process.ts` results, map to shared types. |
+| **Path rules** | `src/lib/paths.ts`: resolve roots, search targets, explicit files; containment after `realpath`. Invalid scope → `path_error` from `src/tools/tool-errors.ts`. |
+| **Process layer** | `src/lib/process.ts`: `spawn(..., { shell: false })`, byte limits, timeouts; `runRipgrepJson`, `runGrepSearch`, `analyzeRipgrepRun`, etc. |
+| **Config** | `src/lib/config.ts` + `src/lib/backend.ts`: loaded at startup; fail fast before listening. |
 
 ```
   stdin/stdout (MCP only)
         │
         ▼
-   McpServer ──► tool handlers
-        │              │
-        │              ▼
-        │        SearchService ◄── PathGuard
-        │              │
-        └──────────────┴──► ProcessRunner ──► rg │ grep
+   server.ts (McpServer + transport)
+        │
+        ▼
+   register-tools.ts ──► tools/handlers/*.ts
+                              │
+                              ▼
+                        lib/*-search*.ts, count-matches-run.ts
+                              │
+              paths.ts ◄──────┴──────► process.ts ──► rg │ grep
 ```
 
 ---
@@ -101,14 +106,25 @@ interface CountMatchesToolResult extends RgMcpResultCommon {
 
 interface SearchInFilesToolResult extends RgMcpResultCommon {
   tool: 'search_in_files';
-  queryMode: 'text';
+  queryMode: QueryMode;
   fileIncludeGlobs: string[];
   matches: MatchRecord[];
   perFile?: FileMatchAggregation[];
 }
 ```
 
-Helpers: `src/lib/output.ts` (`buildCommonResult`, `searchMatchToRecord`, `aggregateMatchRecordsByPath`, parsers); `src/lib/rg-count-parse.ts` for `count_matches` stats / `path:count` lines.
+**Shared helpers (non-exhaustive):**
+
+| Concern | Module |
+|--------|--------|
+| Common result envelope, grep line parse, re-exports | `src/lib/output.ts` |
+| Ripgrep `--json` stream → `SearchMatch` | `src/lib/rg-json-parse.ts` |
+| Match list: relativized paths, warnings, truncation from parse + subprocess | `src/lib/match-list-from-parse.ts`, `src/lib/match-paths.ts`, `src/lib/truncation-from-subprocess.ts` |
+| `maxResults` / stderr capture budget | `src/lib/search-bounds.ts` |
+| `search_in_files` include globs + extensions | `src/lib/search-in-files-globs.ts` |
+| `count_matches` stats and `path:count` lines | `src/lib/rg-count-parse.ts` |
+| GNU grep caveat strings | `src/lib/grep-fallback.ts` |
+| Regex pre-validation (Rust-regex-oriented) | `src/lib/regex-validate.ts` |
 
 ---
 
@@ -124,7 +140,11 @@ Helpers: `src/lib/output.ts` (`buildCommonResult`, `searchMatchToRecord`, `aggre
 | `processTimeoutMs` | Wall-clock limit; kill child, set `truncationReason: 'timeout'`. |
 | `backend` | `rg` / `grep` / `auto` (prefer `rg` when present). |
 
+**GNU grep probe:** If the resolved backend is `grep`, startup runs `grep --version` and requires a **GNU grep** identity; otherwise configuration fails fast. Tool results use `warnings` for fallback limits (see README capability matrix).
+
 Invalid config → log to **stderr** and exit non-zero **before** stdio negotiation.
+
+**Security snapshot:** No shell subprocesses; path and glob validation in Zod + `paths.ts`; stdout byte caps; JSONL lines capped in `rg-json-parse`; MCP tool errors return typed payloads (`path_error`, `invalid_arguments`, `regex_validation`) from `tool-errors.ts`.
 
 ---
 
@@ -135,7 +155,7 @@ Invalid config → log to **stderr** and exit non-zero **before** stdio negotiat
 | `search_text` | Fixed-string search | `runSearchText` (`rg -F`, `grep -F`) |
 | `search_regex` | Regex search | `runSearchRegex` (`rg --json --engine default`, `grep` unsupported) |
 | `count_matches` | Match counts | `runCountMatches` (`rg --count-matches`; totals-only adds `--stats --quiet`; text-mode grep uses `grep -Fro`) |
-| `search_in_files` | Literal search scoped by **file globs** + optional path filter | `SearchService.searchInFiles` |
+| `search_in_files` | Text or regex search scoped by **file globs**, **extensions**, and/or **explicitFiles** + optional path filter | `runSearchInFiles` (`rg --json`; grep text-only) |
 
 Handlers **must not** parse argv, spawn processes, or read files directly.
 
@@ -205,7 +225,7 @@ Prefer **parser-side** global match limits; `rg --max-count` is per-file, not a 
 |--------|---------|------|
 | Always `rg --json` when using `rg` | Typed fields, columns, fewer parse bugs | Larger stdout; must cap bytes |
 | Kill child early on match cap | Saves work | Partial JSON line; handle parse edge cases |
-| grep fallback | Runs without `rg` | Weaker glob/regex/column story |
+| grep fallback (GNU only) | Runs without `rg` | Weaker glob/regex/column; `includeHidden` rejected on grep |
 | Strict relative path API | Stronger safety | More friction for odd symlink layouts |
 | Four tools vs one generic tool | Clear contracts, safer literals | More registration and test surface |
 
@@ -213,4 +233,4 @@ Prefer **parser-side** global match limits; `rg --max-count` is per-file, not a 
 
 ## Current code note
 
-The server registers the four tools above with validated inputs and `tool`-discriminated outputs. **`search_text`**, **`search_regex`**, and **`count_matches`** use **PathGuard** and **ProcessRunner** (`runRipgrepJson` for search tools; `count_matches` uses plain `rg` stdout from `--count-matches`). **`search_in_files`** remains a stub until wired.
+The server registers the four tools above with validated inputs and `tool`-discriminated outputs. Match-list tools call `runRipgrepJson` or `runGrepSearch` from **`src/lib/process.ts`**. **`count_matches`** with ripgrep uses `runProcess` + `analyzeRipgrepRun` on **`rg`** stdout from `--count-matches` / `--stats` (no `--json` on that code path).
