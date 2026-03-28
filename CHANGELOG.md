@@ -9,6 +9,10 @@ explicitly.
 
 ## [Unreleased]
 
+### Changed
+
+- GitHub Actions **CI**: separate **`build`** (lint + TypeScript) and **`test`** (Vitest + JUnit) jobs; **`test`** depends on **`build`**. Status check names are **`Build (Node …)`** and **`Test (Node …)`**.
+
 ## [0.1.2] — 2026-03-28
 
 ### Changed
