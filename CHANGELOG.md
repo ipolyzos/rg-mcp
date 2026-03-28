@@ -9,6 +9,10 @@ explicitly.
 
 ## [Unreleased]
 
+### Fixed
+
+- `docs/contributing.md` — link to `CHANGELOG.md` uses `../CHANGELOG.md` so link checks and readers resolve from `docs/`.
+
 ### Added
 
 - `scripts/npm.sh` — run npm without legacy `npm_config_devdir` (avoids IDE/sandbox warning).
