@@ -16,6 +16,7 @@
     "dev": "node --import tsx src/index.ts",
     "start": "node dist/index.js",
     "lint": "eslint .",
+    "docs:schemas": "node --import tsx scripts/dump-tool-schemas.ts",
     "test": "vitest run",
     "test:unit": "vitest run --exclude \"**/*.integration.test.ts\"",
     "test:integration": "vitest run --config vitest.integration.config.ts",
