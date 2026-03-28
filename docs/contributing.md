@@ -2,6 +2,8 @@
 
 Layering and security boundaries are described in [architecture.md](architecture.md). Use this page as a **code map** when changing behavior.
 
+**Also see:** [client-contract.md](client-contract.md) (errors + schema v1), [SECURITY.md](../SECURITY.md), [releasing.md](releasing.md), [decisions/README.md](decisions/README.md).
+
 ---
 
 ## Where to change what
@@ -36,8 +38,9 @@ Layering and security boundaries are described in [architecture.md](architecture
 
 ```bash
 npm run lint
+npm run docs:schemas  # if tool-inputs / tool-outputs Zod changed
 npm test
 npm run build
 ```
 
-If you change **JSON shape** or **`schemaVersion`**, update [architecture.md](architecture.md) and [README.md](../README.md), and add an entry under **Unreleased** in [CHANGELOG.md](CHANGELOG.md).
+If you change **JSON shape** or **`schemaVersion`**, update [architecture.md](architecture.md), [client-contract.md](client-contract.md), and [README.md](../README.md), run **`npm run docs:schemas`** and commit [generated/tool-schemas.json](generated/tool-schemas.json) if it changes, and add an entry under **Unreleased** in [CHANGELOG.md](CHANGELOG.md).
