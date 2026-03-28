@@ -5,6 +5,8 @@ stdio [Model Context Protocol](https://modelcontextprotocol.io) server for **rea
 - MCP traffic uses **stdout** only; logging uses **stderr**.
 - Search is limited to configured **root paths**; subprocesses use **`spawn` with argument arrays** (no shell).
 
+Design reference: [docs/architecture.md](docs/architecture.md) (target tool surface: `search_text`, `search_regex`, `count_matches`, `search_in_files`).
+
 ## Requirements
 
 - Node.js **20.11+**
