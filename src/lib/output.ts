@@ -1,6 +1,5 @@
 import {
   RG_MCP_RESULT_SCHEMA_VERSION,
-  type CountMatchesToolResult,
   type FileMatchAggregation,
   type MatchRecord,
   type RgMcpResultCommon,
@@ -10,11 +9,7 @@ import {
   type ToolContext,
   type TruncationReason,
 } from '../types.js';
-import type {
-  CountMatchesInput,
-  SearchInFilesInput,
-  SearchTextInput,
-} from '../tools/tool-inputs.js';
+import type { SearchInFilesInput, SearchTextInput } from '../tools/tool-inputs.js';
 
 const STUB_WARNING =
   'Search execution is not implemented yet; this response is a structured stub only.';
@@ -114,29 +109,6 @@ export function createStubSearchTextResult(
     completedSuccessfully: true,
   });
   return { ...common, tool: 'search_text', queryMode: 'text', matches: [] };
-}
-
-export function createStubCountMatchesResult(
-  ctx: ToolContext,
-  input: CountMatchesInput,
-): CountMatchesToolResult {
-  const common = buildCommonResult(ctx, {
-    queryMode: input.queryMode,
-    pattern: input.pattern,
-    includePatterns: input.includeGlob,
-    excludePatterns: input.excludeGlob,
-    pathScope: input.path,
-    totalMatchCount: 0,
-    truncated: false,
-    warnings: [STUB_WARNING],
-    completedSuccessfully: true,
-  });
-  return {
-    ...common,
-    tool: 'count_matches',
-    groupByFile: input.groupByFile,
-    byFile: [],
-  };
 }
 
 export function createStubSearchInFilesResult(

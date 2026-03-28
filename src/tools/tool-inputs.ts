@@ -81,12 +81,15 @@ export const searchRegexInputSchema = z.object({
 
 export const countMatchesInputSchema = z.object({
   pattern: z.string().min(1).max(MAX_PATTERN),
+  root: z.string().min(1).max(4096).optional(),
   path: optionalRelativePath,
   includeGlob: globList,
   excludeGlob: globList,
   caseSensitive: z.boolean().optional(),
-  /** Literal vs regex interpretation of `pattern` for the counter (regex requires rg when implemented). */
+  includeHidden: z.boolean().optional(),
+  /** Literal (`-F`) vs Rust regex (`--engine default`, not PCRE2). */
   queryMode: z.enum(['text', 'regex']).optional().default('text'),
+  /** When false, only global totals are produced (ripgrep `--stats --quiet`; smaller stdout). */
   groupByFile: z.boolean().optional().default(true),
 });
 

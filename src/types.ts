@@ -98,6 +98,8 @@ export interface SearchRegexToolResult extends RgMcpResultCommon {
 export interface CountMatchesToolResult extends RgMcpResultCommon {
   tool: 'count_matches';
   groupByFile: boolean;
+  /** Distinct paths with at least one match (from ripgrep stats or aggregation). */
+  filesWithMatches: number;
   byFile: FileMatchAggregation[];
 }
 
