@@ -98,7 +98,7 @@ export function registerSearchTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'Count matches',
       description:
-        'Count occurrences with optional per-file grouping (stub: zero totals).',
+        'Match counts via ripgrep `--count-matches` (totals-only uses `--stats --quiet`; grouped returns per-file counts). Supports queryMode text|regex, root, path, globs, caseSensitivity, includeHidden, groupByFile. Regex requires rg; grep text fallback uses `grep -Fro` (see warnings).',
       inputSchema: countMatchesInputSchema,
       outputSchema: countMatchesOutputSchema,
       annotations: { readOnlyHint: true },
