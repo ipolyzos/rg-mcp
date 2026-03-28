@@ -11,6 +11,7 @@ explicitly.
 
 ### Added
 
+- `scripts/npm.sh` — run npm without legacy `npm_config_devdir` (avoids IDE/sandbox warning).
 - `docs/contributing.md` — map from concern to source files, test commands, PR checks.
 - `CHANGELOG.md` — release and schema notes for consumers.
 - README — table of contents, stdio MCP host configuration example, troubleshooting.

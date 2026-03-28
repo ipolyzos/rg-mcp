@@ -215,6 +215,8 @@ npm run test:unit    # exclude *.integration.test.ts
 npm run test:integration   # integration-style tests (many need rg)
 ```
 
+If every `npm` command prints **`Unknown env config "devdir"`**, see [Troubleshooting](#troubleshooting) (unset `npm_config_devdir`).
+
 Source layout highlights: `src/index.ts` (entry), `src/server.ts` (MCP server + tool registration), `src/lib/*` (search runners, paths, process layer, parsers), `src/tools/*` (Zod I/O schemas), `test/fixtures/workspace/` (bundled fixtures). See **[docs/contributing.md](docs/contributing.md)** for a feature → file map.
 
 ---
@@ -246,6 +248,7 @@ Integration tests under `test/integration/` and `src/lib/*.integration.test.ts` 
 | **Regex tools fail with grep backend** | **`search_regex`**, regex **`count_matches`**, and regex **`search_in_files`** need **ripgrep**. Install `rg` or set **`RG_MCP_BACKEND=rg`**. |
 | **Many tests skipped or integration failures** | Full **`npm test`** expects **`rg`** on `PATH`. Use **`npm run test:unit`** when ripgrep is unavailable; run **`npm test`** in CI or locally with `rg` installed. |
 | **Server exits at startup with grep** | **`RG_MCP_BACKEND=grep`** (or `auto` without `rg`) requires **GNU** grep (`grep --version`). macOS BSD grep alone is not enough. |
+| **`npm warn Unknown env config "devdir"`** | Something set **`npm_config_devdir`** / **`NPM_CONFIG_DEVDIR`** (some IDE sandboxes do this for node-gyp). npm no longer treats it as a valid config key. From this repo use **`sh scripts/npm.sh run build`** (and substitute any `npm` subcommand), or run **`env -u npm_config_devdir -u NPM_CONFIG_DEVDIR npm run build`**, or remove the vars from your shell profile / IDE env. |
 
 For **which source file to edit**, see [docs/contributing.md](docs/contributing.md).
 
