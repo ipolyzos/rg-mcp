@@ -15,8 +15,13 @@ permissions:
 
 jobs:
   build-test:
+    name: Build and test (Node ${{ matrix.node-version }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20.x, 22.x]
     env:
       CI: true
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -27,7 +32,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: '22'
+          node-version: ${{ matrix.node-version }}
           cache: npm
 
       - name: Install ripgrep
@@ -55,7 +60,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: junit-report
+          name: junit-report-node-${{ matrix.node-version }}
           path: reports/junit.xml
           if-no-files-found: warn
 
@@ -65,7 +70,7 @@ jobs:
         uses: EnricoMi/publish-unit-test-result-action@v2
         with:
           files: reports/junit.xml
-          check_name: Vitest (JUnit)
+          check_name: Vitest (JUnit) Node ${{ matrix.node-version }}
           comment_mode: off
           fail_on: nothing
           action_fail: false
