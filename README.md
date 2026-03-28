@@ -14,15 +14,18 @@ Design reference: [docs/architecture.md](docs/architecture.md).
 
 ## Configuration
 
-At least one root is required: **`RG_MCP_ROOTS`** and/or **`RG_MCP_CONFIG`** (JSON with a `roots` array).
+At least one **existing directory** root is required. Values are normalized with `realpath` at startup; duplicates collapse.
 
 | Variable | Purpose |
 |----------|---------|
-| `RG_MCP_CONFIG` | Path to JSON config |
-| `RG_MCP_ROOTS` | Comma- or `;`-separated directory list |
+| `RG_MCP_CONFIG` | Path to JSON config file |
+| `RG_MCP_ALLOWED_ROOTS` | Comma- or `;`-separated directory list (preferred) |
+| `RG_MCP_ROOTS` | Legacy alias when `RG_MCP_ALLOWED_ROOTS` is unset |
 | `RG_MCP_MAX_RESULTS` | Cap on returned matches (default `200`) |
-| `RG_MCP_MAX_FILE_BYTES` | Ripgrep `--max-filesize` budget (default 1 MiB) |
-| `RG_MCP_MAX_SNIPPET` | Max characters per match line (default `400`) |
+| `RG_MCP_MAX_FILE_SIZE` | Per-file byte limit → ripgrep `--max-filesize` (default 1 MiB) |
+| `RG_MCP_MAX_FILE_BYTES` | Legacy alias for `RG_MCP_MAX_FILE_SIZE` |
+| `RG_MCP_MAX_SNIPPET_LENGTH` | Max characters per match line (default `400`) |
+| `RG_MCP_MAX_SNIPPET` | Legacy alias for `RG_MCP_MAX_SNIPPET_LENGTH` |
 | `RG_MCP_BACKEND` | `rg`, `grep`, or `auto` (default `auto`; `auto` prefers `rg`) |
 | `RG_MCP_PROCESS_TIMEOUT_MS` | Subprocess timeout (default `120000`) |
 | `RG_MCP_MAX_OUTPUT_BYTES` | Max captured stdout (default 8 MiB) |
@@ -31,13 +34,15 @@ Example `config.json`:
 
 ```json
 {
-  "roots": ["/path/to/repo"],
+  "allowedRoots": ["/path/to/repo"],
   "maxResults": 100,
-  "maxFileBytes": 1048576,
+  "maxFileSize": 1048576,
   "maxSnippetLength": 300,
   "backend": "auto"
 }
 ```
+
+(`roots` / `maxFileBytes` remain supported aliases in the file.)
 
 Environment variables override file values when set.
 
@@ -56,7 +61,7 @@ Environment variables override file values when set.
 ```bash
 npm install
 npm run build
-export RG_MCP_ROOTS="$PWD"
+export RG_MCP_ALLOWED_ROOTS="$PWD"
 npm start
 ```
 
