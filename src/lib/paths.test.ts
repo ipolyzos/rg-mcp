@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { describe, it, expect } from 'vitest';
@@ -7,6 +7,7 @@ import {
   assertRelativeSearchPath,
   isPathInsideRoot,
   resolveAllowedRootSubset,
+  resolveExplicitSearchFiles,
   resolveSearchTargets,
 } from './paths.js';
 
@@ -101,5 +102,24 @@ describe('resolveAllowedRootSubset', () => {
     await expect(resolveAllowedRootSubset([path.resolve(allowed)], path.resolve(other))).rejects.toMatchObject(
       { code: 'path_outside_roots' },
     );
+  });
+});
+
+describe('resolveExplicitSearchFiles', () => {
+  it('resolves and sorts file paths', async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-ex-'));
+    await writeFile(path.join(root, 'a.txt'), 'x', 'utf8');
+    const r = path.resolve(root);
+    const files = await resolveExplicitSearchFiles([r], ['a.txt']);
+    expect(files).toEqual([path.join(r, 'a.txt')]);
+  });
+
+  it('rejects directories with path_not_file', async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-exd-'));
+    await mkdir(path.join(root, 'sub'), { recursive: true });
+    const r = path.resolve(root);
+    await expect(resolveExplicitSearchFiles([r], ['sub'])).rejects.toMatchObject({
+      code: 'path_not_file',
+    });
   });
 });
