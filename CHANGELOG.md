@@ -9,6 +9,8 @@ explicitly.
 
 ## [Unreleased]
 
+## [0.1.1] — 2026-03-28
+
 ### Added
 
 - GitHub Actions **CI**: all-branch triggers; **Node 20.x / 22.x** matrix; ESLint (`eslint-formatter-gha`) and **tsc** problem matchers for inline annotations; JUnit from `npm run test:ci`; **Checks** via `EnricoMi/publish-unit-test-result-action`; `.node-version` for local Node 22; **`workflow_dispatch`** on CI and markdown-link workflows for manual runs.
