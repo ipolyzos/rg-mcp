@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+vendor/
+
+# Build / output
+dist/
+build/
+coverage/
+reports/
+*.tsbuildinfo
+.cache/
+.eslintcache
+
+# Env / local
+.env
+.env.*
+!.env.example
+.direnv/
+
+# OS / editor
+.DS_Store
+*.swp
+*~
+
+*.log
+tmp/
+temp/
