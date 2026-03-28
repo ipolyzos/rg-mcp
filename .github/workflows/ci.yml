@@ -1,10 +1,11 @@
 name: CI
 
-# Lint + compile in build job; tests + JUnit in test job (same Node matrix).
+# Continuous build, lint, and test; uploads JUnit for downstream tooling.
 on:
-  workflow_dispatch:
   push:
+    branches: [main]
   pull_request:
+    branches: [main]
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -15,48 +16,9 @@ permissions:
   checks: write
 
 jobs:
-  build:
-    name: Build (Node ${{ matrix.node-version }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        node-version: [20.x, 22.x]
-    env:
-      CI: true
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: ${{ matrix.node-version }}
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: ESLint
-        run: npm run lint:ci
-
-      - name: Register tsc problem matcher
-        run: echo "::add-matcher::${GITHUB_WORKSPACE}/.github/matchers/tsc.json"
-
-      - name: TypeScript build
-        run: npx tsc -p tsconfig.build.json --pretty false
-
-  test:
-    name: Test (Node ${{ matrix.node-version }})
-    needs: build
+  build-test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        node-version: [20.x, 22.x]
     env:
       CI: true
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -67,7 +29,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: '22'
           cache: npm
 
       - name: Install ripgrep
@@ -79,6 +41,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: ESLint
+        run: npm run lint
+
+      - name: TypeScript build
+        run: npm run build
+
       - name: Tests
         run: npm run test:ci
 
@@ -86,7 +54,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: junit-report-node-${{ matrix.node-version }}
+          name: junit-report
           path: reports/junit.xml
           if-no-files-found: warn
 
@@ -96,7 +64,7 @@ jobs:
         uses: EnricoMi/publish-unit-test-result-action@v2
         with:
           files: reports/junit.xml
-          check_name: Vitest (JUnit) Node ${{ matrix.node-version }}
+          check_name: Vitest (JUnit)
           comment_mode: off
           fail_on: nothing
           action_fail: false

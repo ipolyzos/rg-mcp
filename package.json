@@ -18,6 +18,7 @@
     "lint": "eslint .",
     "docs:schemas": "node --import tsx scripts/dump-tool-schemas.ts",
     "test": "vitest run",
+    "test:ci": "mkdir -p reports && vitest run --reporter=github-actions --reporter=junit --outputFile.junit=reports/junit.xml",
     "test:unit": "vitest run --exclude \"**/*.integration.test.ts\"",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:watch": "vitest",
