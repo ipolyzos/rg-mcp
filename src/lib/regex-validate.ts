@@ -14,6 +14,9 @@ export class RegexValidationError extends Error {
   }
 }
 
+/** Aligned with Zod `searchRegexInputSchema` / `count_matches` pattern max. */
+const MAX_REGEX_PATTERN_CHARS = 2000;
+
 /** NUL would break argv / C strings on some platforms. */
 const NUL = /\0/;
 
@@ -23,6 +26,11 @@ const NUL = /\0/;
  * - Best-effort `RegExp` parse with the `u` (Unicode) flag to surface many syntax errors before `rg` runs.
  */
 export function validateSearchRegexPattern(pattern: string, multiline: boolean): void {
+  if (pattern.length > MAX_REGEX_PATTERN_CHARS) {
+    throw new RegexValidationError(
+      `Pattern exceeds maximum length (${String(MAX_REGEX_PATTERN_CHARS)} characters).`,
+    );
+  }
   if (NUL.test(pattern)) {
     throw new RegexValidationError('Pattern must not contain NUL (\\0) characters.');
   }
