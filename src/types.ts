@@ -105,7 +105,7 @@ export interface CountMatchesToolResult extends RgMcpResultCommon {
 
 export interface SearchInFilesToolResult extends RgMcpResultCommon {
   tool: 'search_in_files';
-  queryMode: 'text';
+  queryMode: 'text' | 'regex';
   fileIncludeGlobs: string[];
   matches: MatchRecord[];
   perFile?: FileMatchAggregation[];
@@ -117,8 +117,16 @@ export type RgMcpToolResult =
   | CountMatchesToolResult
   | SearchInFilesToolResult;
 
+/** From `grep --version` at startup when `backend` is `grep` (GNU required). */
+export interface GrepBackendCapabilities {
+  readonly isGnuGrep: boolean;
+  readonly versionLine?: string;
+}
+
 /** Passed into tool handlers once the server has resolved config and backend. */
 export interface ToolContext {
   readonly config: RgMcpConfig;
   readonly backend: ResolvedSearchBackend;
+  /** Set when `backend === 'grep'` after GNU grep verification. */
+  readonly grepCapabilities?: GrepBackendCapabilities | undefined;
 }
