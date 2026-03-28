@@ -1,5 +1,8 @@
 {
   "retryOn429": true,
   "timeout": "20s",
-  "ignorePatterns": [{ "pattern": "^mailto:" }]
+  "ignorePatterns": [
+    { "pattern": "^mailto:" },
+    { "pattern": "^https://github\\.com/ipolyzos/rg-mcp" }
+  ]
 }
