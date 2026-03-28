@@ -27,11 +27,15 @@ export interface RgMcpConfig {
   maxOutputBytes: number;
 }
 
-/** Row from ripgrep/grep parsers (line-aligned); optional column when rg JSON provides it. */
+/**
+ * Row from ripgrep/grep parsers (line-aligned).
+ * `text` is the snippet (typically the full line); `matchText` is the matched span when known.
+ */
 export interface SearchMatch {
   path: string;
   line: number;
   text: string;
+  matchText?: string;
   column?: number;
 }
 

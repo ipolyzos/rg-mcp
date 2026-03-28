@@ -110,3 +110,32 @@ export async function resolveSearchTargets(
     'path_outside_roots',
   );
 }
+
+/**
+ * If `userRoot` is set, ensure it resolves to an entry in `configRoots` and return only that root.
+ * Otherwise return a copy of the full allowlist.
+ */
+export async function resolveAllowedRootSubset(
+  configRoots: readonly string[],
+  userRoot: string | undefined,
+): Promise<string[]> {
+  if (userRoot === undefined || userRoot === '') {
+    return [...configRoots];
+  }
+  let resolved: string;
+  try {
+    resolved = await realpath(path.resolve(userRoot.trim()));
+  } catch {
+    throw new PathError(
+      'root path does not exist or is not reachable',
+      'path_outside_roots',
+    );
+  }
+  if (!configRoots.includes(resolved)) {
+    throw new PathError(
+      'root must be exactly one of the configured allowed roots (use the same canonical directory path as in server config).',
+      'path_outside_roots',
+    );
+  }
+  return [resolved];
+}

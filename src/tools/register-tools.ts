@@ -56,7 +56,7 @@ export function registerSearchTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'Literal text search',
       description:
-        'Fixed-string search within configured roots (stub: empty matches until ripgrep is wired).',
+        'Fixed-string search (`rg -F` / `grep -F`) within allowed roots. Optional root scope, globs, case fold (`caseSensitive: false`), hidden files (`includeHidden`), and per-request `maxResults` (capped by server config).',
       inputSchema: searchTextInputSchema,
       outputSchema: searchTextOutputSchema,
       annotations: { readOnlyHint: true },

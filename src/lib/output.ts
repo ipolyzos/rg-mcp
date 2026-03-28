@@ -34,13 +34,14 @@ export function formatRipgrepMaxFilesize(bytes: number): string {
 
 /** Map parser output to stable `MatchRecord`s (optional UTF-8 column when known). */
 export function searchMatchToRecord(match: SearchMatch, columnOverride?: number): MatchRecord {
-  const text = match.text;
+  const snippet = match.text;
+  const matchText = match.matchText ?? match.text;
   const col = columnOverride ?? match.column;
   const rec: MatchRecord = {
     path: match.path,
     line: match.line,
-    matchText: text,
-    snippet: text,
+    matchText,
+    snippet,
   };
   if (col !== undefined) {
     return { ...rec, column: col };
@@ -189,7 +190,10 @@ interface RgJsonMatch {
     readonly path?: { readonly text?: string };
     readonly lines?: { readonly text?: string };
     readonly line_number?: unknown;
-    readonly submatches?: readonly { readonly start?: number }[];
+    readonly submatches?: readonly {
+      readonly match?: { readonly text?: string };
+      readonly start?: number;
+    }[];
   };
 }
 
@@ -207,11 +211,17 @@ function columnFromSubmatch(lineText: string, startByte?: number): number | unde
   return col >= 1 ? col : undefined;
 }
 
+export interface LineOrientedParseOutcome {
+  readonly matches: SearchMatch[];
+  /** True when collection stopped because `maxResults` matches were gathered. */
+  readonly hitResultCap: boolean;
+}
+
 export function parseRipgrepJsonStream(
   stdout: string,
   maxResults: number,
   maxSnippetLength: number,
-): { readonly matches: SearchMatch[]; readonly truncated: boolean } {
+): LineOrientedParseOutcome {
   const matches: SearchMatch[] = [];
   const lines = stdout.split('\n');
   for (const line of lines) {
@@ -227,27 +237,36 @@ export function parseRipgrepJsonStream(
     const ln = obj.data.line_number;
     const raw = obj.data.lines?.text ?? '';
     if (p === undefined || typeof ln !== 'number' || !Number.isFinite(ln)) continue;
-    const text = trimSnippet(raw, maxSnippetLength);
-    const start = obj.data.submatches?.[0]?.start;
-    const col = columnFromSubmatch(raw.replace(/\r?\n$/, ''), start);
-    matches.push({
+    const lineNoNl = raw.replace(/\r?\n$/, '');
+    const sub = obj.data.submatches?.[0];
+    const matchedSpan = sub?.match?.text;
+    const start = sub?.start;
+    const col = columnFromSubmatch(lineNoNl, start);
+    const snippet = trimSnippet(lineNoNl, maxSnippetLength);
+    const trimmedMatch =
+      matchedSpan !== undefined && matchedSpan !== ''
+        ? trimSnippet(matchedSpan, maxSnippetLength)
+        : undefined;
+    const row: SearchMatch = {
       path: p,
       line: ln,
-      text,
+      text: snippet,
+      ...(trimmedMatch !== undefined ? { matchText: trimmedMatch } : {}),
       ...(col !== undefined ? { column: col } : {}),
-    });
+    };
+    matches.push(row);
     if (matches.length >= maxResults) {
-      return { matches, truncated: true };
+      return { matches, hitResultCap: true };
     }
   }
-  return { matches, truncated: false };
+  return { matches, hitResultCap: false };
 }
 
 export function parseGrepOutput(
   stdout: string,
   maxResults: number,
   maxSnippetLength: number,
-): { readonly matches: SearchMatch[]; readonly truncated: boolean } {
+): LineOrientedParseOutcome {
   const matches: SearchMatch[] = [];
   for (const line of stdout.split('\n')) {
     if (!line) continue;
@@ -259,16 +278,18 @@ export function parseGrepOutput(
     if (file === undefined || lineNo === undefined) continue;
     const n = Number.parseInt(lineNo, 10);
     if (!Number.isFinite(n)) continue;
+    const snippet = trimSnippet(text, maxSnippetLength);
     matches.push({
       path: file,
       line: n,
-      text: trimSnippet(text, maxSnippetLength),
+      text: snippet,
+      matchText: snippet,
     });
     if (matches.length >= maxResults) {
-      return { matches, truncated: true };
+      return { matches, hitResultCap: true };
     }
   }
-  return { matches, truncated: false };
+  return { matches, hitResultCap: false };
 }
 
 export function summarizeProcessDiagnostics(result: {

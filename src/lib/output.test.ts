@@ -21,11 +21,14 @@ describe('parseRipgrepJsonStream', () => {
         path: { text: '/proj/a.ts' },
         line_number: 4,
         lines: { text: 'const x = 1;\n' },
+        submatches: [{ match: { text: 'x' }, start: 6 }],
       },
     });
-    const { matches, truncated } = parseRipgrepJsonStream(`${line}\n`, 10, 100);
-    expect(truncated).toBe(false);
-    expect(matches).toEqual([{ path: '/proj/a.ts', line: 4, text: 'const x = 1;' }]);
+    const { matches, hitResultCap } = parseRipgrepJsonStream(`${line}\n`, 10, 100);
+    expect(hitResultCap).toBe(false);
+    expect(matches).toEqual([
+      { path: '/proj/a.ts', line: 4, text: 'const x = 1;', matchText: 'x', column: 7 },
+    ]);
   });
 
   it('respects maxResults', () => {
@@ -40,20 +43,21 @@ describe('parseRipgrepJsonStream', () => {
     const stdout = [0, 1]
       .map((i) => JSON.stringify({ ...row, data: { ...row.data, line_number: i } }))
       .join('\n');
-    const { matches, truncated } = parseRipgrepJsonStream(stdout, 1, 50);
+    const { matches, hitResultCap } = parseRipgrepJsonStream(stdout, 1, 50);
     expect(matches).toHaveLength(1);
-    expect(truncated).toBe(true);
+    expect(hitResultCap).toBe(true);
   });
 });
 
 describe('parseGrepOutput', () => {
   it('parses path:line:text', () => {
-    const { matches, truncated } = parseGrepOutput('/x/y:9:needle here', 5, 80);
-    expect(truncated).toBe(false);
+    const { matches, hitResultCap } = parseGrepOutput('/x/y:9:needle here', 5, 80);
+    expect(hitResultCap).toBe(false);
     expect(matches[0]).toEqual({
       path: '/x/y',
       line: 9,
       text: 'needle here',
+      matchText: 'needle here',
     });
   });
 });

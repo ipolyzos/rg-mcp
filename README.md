@@ -74,12 +74,12 @@ Structured JSON via `structuredContent`. Logging stays on **stderr** only.
 
 | Tool | Role |
 |------|------|
-| `search_text` | Literal / fixed-string search |
+| `search_text` | Literal / fixed-string search (`rg -F`; `grep -F` fallback). Optional: `root`, `path`, `includeGlob` / `excludeGlob`, `caseSensitive` (default true), `includeHidden`, `maxResults` (capped by `RG_MCP_MAX_RESULTS`) |
 | `search_regex` | Regex search |
 | `count_matches` | Totals; optional `groupByFile` (default true) |
 | `search_in_files` | Literal search with `fileIncludeGlobs` and optional `pathFilter` |
 
-Handlers are **stubs** (empty `matches`, zero counts) until ripgrep wiring lands; inputs are validated (relative paths; globs cannot be absolute or contain `..`).
+`search_text` is fully implemented; other search tools remain **stubs** until wired. Inputs are validated (relative paths; globs cannot be absolute or contain `..`).
 
 Each **`structuredContent`** payload is **schema v1**: `tool`, `schemaVersion`, `backend` (`rg` \| `grep`), `queryMode`, `rootsSearched`, include/exclude patterns, `totalMatchCount`, `truncated`, `truncationReason`, `warnings`, `completedSuccessfully`, and tool-specific fields (`matches`, `perFile`, `byFile`, …). See [docs/architecture.md](docs/architecture.md).
 
