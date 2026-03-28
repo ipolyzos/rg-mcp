@@ -1,5 +1,7 @@
 # Deployment notes
 
+Concepts (tools, env, roots): [user-guide.md](user-guide.md).
+
 rg-mcp is a **stdio** MCP server: the host process spawns **`node dist/index.js`**
 (or `rg-mcp` from `PATH` after `npm link` / global install) with environment
 variables set. There is no HTTP listener inside this repository.
@@ -38,5 +40,6 @@ Use **`-i`** so stdio stays open for MCP.
 
 ## Further reading
 
-- [README.md](../README.md) — env reference, MCP client JSON example.
+- [README.md](../README.md) — install, MCP client JSON example.
+- [user-guide.md](user-guide.md) — env and configuration reference.
 - [client-contract.md](client-contract.md) — structured results and errors.
