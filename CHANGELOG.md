@@ -11,7 +11,7 @@ explicitly.
 
 ### Added
 
-- GitHub Actions **CI**: all-branch triggers; **Node 20.x / 22.x** matrix; ESLint (`eslint-formatter-gha`) and **tsc** problem matchers for inline annotations; JUnit from `npm run test:ci`; **Checks** via `EnricoMi/publish-unit-test-result-action`; `.node-version` for local Node 22.
+- GitHub Actions **CI**: all-branch triggers; **Node 20.x / 22.x** matrix; ESLint (`eslint-formatter-gha`) and **tsc** problem matchers for inline annotations; JUnit from `npm run test:ci`; **Checks** via `EnricoMi/publish-unit-test-result-action`; `.node-version` for local Node 22; **`workflow_dispatch`** on CI and markdown-link workflows for manual runs.
 - `scripts/npm.sh` — run npm without legacy `npm_config_devdir` (avoids IDE/sandbox warning).
 - `docs/contributing.md` — map from concern to source files, test commands, PR checks.
 - `CHANGELOG.md` — release and schema notes for consumers.
