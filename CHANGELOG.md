@@ -1,0 +1,20 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+**Tool `structuredContent` and MCP error shapes** are versioned via
+`schemaVersion` in each result; breaking changes there must be called out
+explicitly.
+
+## [Unreleased]
+
+### Added
+
+- `docs/contributing.md` — map from concern to source files, test commands, PR checks.
+- `CHANGELOG.md` — release and schema notes for consumers.
+- README — table of contents, stdio MCP host configuration example, troubleshooting.
+
+## [0.1.0] — 2026-03-28
+
+Initial release as published to npm / tagged baseline.
