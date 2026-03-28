@@ -14,6 +14,7 @@ explicitly.
 - `docs/contributing.md` — map from concern to source files, test commands, PR checks.
 - `CHANGELOG.md` — release and schema notes for consumers.
 - README — table of contents, stdio MCP host configuration example, troubleshooting.
+- `SECURITY.md`, `docs/client-contract.md`, `docs/releasing.md`, `docs/deployment.md`, `docs/decisions/` (ADRs), `docs/generated/tool-schemas.json` + `npm run docs:schemas`, Dockerfile, GitHub PR template, markdown link CI.
 
 ## [0.1.0] — 2026-03-28
 

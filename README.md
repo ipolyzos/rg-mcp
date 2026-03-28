@@ -4,8 +4,11 @@
 
 Architecture and layering: [docs/architecture.md](docs/architecture.md). Contributor code map: [docs/contributing.md](docs/contributing.md). Release notes: [CHANGELOG.md](CHANGELOG.md).
 
+**Further documentation:** [Client contract](docs/client-contract.md) (schema v1 + errors) · [Security](SECURITY.md) · [Deployment](docs/deployment.md) · [Releasing](docs/releasing.md) · [ADRs](docs/decisions/README.md) · [Generated tool JSON Schema](docs/generated/tool-schemas.json)
+
 ## Contents
 
+- [Further documentation](#further-documentation)
 - [What it does](#what-it-does)
 - [Why it exists](#why-it-exists)
 - [Design principles](#design-principles)
@@ -26,6 +29,19 @@ Architecture and layering: [docs/architecture.md](docs/architecture.md). Contrib
 - [Fallback: ripgrep vs GNU grep](#fallback-ripgrep-vs-gnu-grep)
 - [Roadmap ideas](#roadmap-ideas)
 - [License](#license)
+
+---
+
+## Further documentation
+
+| Document | Purpose |
+|----------|---------|
+| [docs/client-contract.md](docs/client-contract.md) | **`structuredContent`** fields, **`truncationReason`**, MCP error JSON shapes (`path_error`, `invalid_arguments`, …). |
+| [docs/generated/tool-schemas.json](docs/generated/tool-schemas.json) | JSON Schema for all tool inputs/outputs (regenerate: **`npm run docs:schemas`**). |
+| [SECURITY.md](SECURITY.md) | Vulnerability reporting, threat model, hardening hints. |
+| [docs/deployment.md](docs/deployment.md) | Stdio checklist, **Dockerfile** usage, mounts and env. |
+| [docs/releasing.md](docs/releasing.md) | Version bump, CHANGELOG, npm publish, when to bump **`schemaVersion`**. |
+| [docs/decisions/](docs/decisions/README.md) | Short ADRs (four tools, Rust regex, GNU grep, global match cap). |
 
 ---
 
@@ -192,6 +208,7 @@ npm run dev          # stdio server from TypeScript (tsx)
 npm run build        # emit dist/
 npm start            # node dist/index.js
 npm run lint         # ESLint
+npm run docs:schemas # refresh docs/generated/tool-schemas.json after Zod changes
 npm test             # full Vitest suite
 npm run test:unit    # exclude *.integration.test.ts
 npm run test:integration   # integration-style tests (many need rg)
