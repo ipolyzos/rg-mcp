@@ -19,6 +19,7 @@ export default tseslint.config(
             'eslint.config.js',
             'vitest.config.ts',
             'vitest.integration.config.ts',
+            'scripts/dump-tool-schemas.ts',
           ],
         },
         tsconfigRootDir: import.meta.dirname,
@@ -26,7 +27,13 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/**/*.test.ts', 'test/**/*.test.ts', 'vitest.config.ts', 'vitest.integration.config.ts'],
+    files: [
+      'src/**/*.test.ts',
+      'test/**/*.test.ts',
+      'vitest.config.ts',
+      'vitest.integration.config.ts',
+      'scripts/**/*.ts',
+    ],
     extends: [tseslint.configs.disableTypeChecked],
   },
   {
