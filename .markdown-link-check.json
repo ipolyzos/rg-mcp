@@ -1,7 +1,5 @@
 {
   "retryOn429": true,
   "timeout": "20s",
-  "ignorePatterns": [
-    { "pattern": "^mailto:" }
-  ]
+  "ignorePatterns": [{ "pattern": "^mailto:" }]
 }
