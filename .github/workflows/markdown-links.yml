@@ -2,13 +2,11 @@ name: Markdown links
 
 on:
   push:
-    branches: [main]
     paths:
       - '**.md'
       - '.github/workflows/markdown-links.yml'
       - '.markdown-link-check.json'
   pull_request:
-    branches: [main]
     paths:
       - '**.md'
       - '.github/workflows/markdown-links.yml'
