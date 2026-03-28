@@ -229,6 +229,15 @@ Prefer **parser-side** global match limits; `rg --max-count` is per-file, not a 
 | Strict relative path API | Stronger safety | More friction for odd symlink layouts |
 | Four tools vs one generic tool | Clear contracts, safer literals | More registration and test surface |
 
+Rationale for several choices is recorded as short ADRs under [docs/decisions/](decisions/README.md).
+
+---
+
+## See also
+
+- [Client contract](client-contract.md) — `structuredContent`, error JSON, truncation reasons.
+- [Security policy](../SECURITY.md) — reporting and threat model.
+
 ---
 
 ## Current code note
