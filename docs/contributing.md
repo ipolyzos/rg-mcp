@@ -31,6 +31,7 @@ Layering and security boundaries are described in [architecture.md](architecture
 
 - **Unit / fast:** `npm run test:unit` — skips `*.integration.test.ts`.
 - **Integration:** `npm test` or `npm run test:integration` — many cases require `rg` on `PATH`; some tests skip when ripgrep is missing.
+- **CI / JUnit:** `npm run test:ci` — same as a full test run plus `reports/junit.xml` (ignored by git). GitHub Actions on `main` and PRs runs lint, build, and this script; the workflow uploads the XML as an artifact and publishes a **Checks** entry so failures are visible on the commit.
 
 ---
 
@@ -40,6 +41,7 @@ Layering and security boundaries are described in [architecture.md](architecture
 npm run lint
 npm run docs:schemas  # if tool-inputs / tool-outputs Zod changed
 npm test
+npm run test:ci       # optional: matches CI test reporter + JUnit output
 npm run build
 ```
 
