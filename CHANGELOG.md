@@ -9,6 +9,12 @@ explicitly.
 
 ## [Unreleased]
 
+## [0.1.2] — 2026-03-28
+
+### Changed
+
+- **Documentation:** README is a short entry point (install, one MCP stdio example, links). Long-form content lives under **`docs/`**: [user-guide.md](docs/user-guide.md), [examples.md](docs/examples.md), [troubleshooting.md](docs/troubleshooting.md), [limitations.md](docs/limitations.md), [development.md](docs/development.md), and [docs/README.md](docs/README.md) as an index. [deployment.md](docs/deployment.md) and [contributing.md](docs/contributing.md) link to the new pages; [architecture.md](docs/architecture.md) references the grep fallback matrix in `limitations.md`.
+
 ## [0.1.1] — 2026-03-28
 
 ### Added

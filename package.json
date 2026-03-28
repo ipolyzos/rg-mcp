@@ -1,6 +1,6 @@
 {
   "name": "rg-mcp",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "stdio MCP server for read-only ripgrep-backed code search",
   "type": "module",
   "main": "dist/index.js",
