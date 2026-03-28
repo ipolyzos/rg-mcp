@@ -11,7 +11,7 @@ explicitly.
 
 ### Added
 
-- GitHub Actions **CI** workflow (lint, build, test) with JUnit artifact (`npm run test:ci`) and **Checks** publishing via `EnricoMi/publish-unit-test-result-action`.
+- GitHub Actions **CI**: all-branch triggers; **Node 20.x / 22.x** matrix; ESLint (`eslint-formatter-gha`) and **tsc** problem matchers for inline annotations; JUnit from `npm run test:ci`; **Checks** via `EnricoMi/publish-unit-test-result-action`; `.node-version` for local Node 22.
 - `scripts/npm.sh` — run npm without legacy `npm_config_devdir` (avoids IDE/sandbox warning).
 - `docs/contributing.md` — map from concern to source files, test commands, PR checks.
 - `CHANGELOG.md` — release and schema notes for consumers.
