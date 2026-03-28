@@ -6,6 +6,7 @@ import {
   PathError,
   assertRelativeSearchPath,
   isPathInsideRoot,
+  resolveAllowedRootSubset,
   resolveSearchTargets,
 } from './paths.js';
 
@@ -77,5 +78,28 @@ describe('resolveSearchTargets', () => {
     await expect(resolveSearchTargets([root], '/etc/passwd')).rejects.toMatchObject({
       code: 'path_not_relative',
     });
+  });
+});
+
+describe('resolveAllowedRootSubset', () => {
+  it('returns full list when root omitted', async () => {
+    const a = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-rs-a-'));
+    const b = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-rs-b-'));
+    const roots = [path.resolve(a), path.resolve(b)];
+    await expect(resolveAllowedRootSubset(roots, undefined)).resolves.toEqual(roots);
+  });
+
+  it('returns single canonical root when it matches config', async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-rs-one-'));
+    const canon = path.resolve(root);
+    await expect(resolveAllowedRootSubset([canon], canon)).resolves.toEqual([canon]);
+  });
+
+  it('rejects root not in allowlist', async () => {
+    const allowed = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-rs-ok-'));
+    const other = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-rs-bad-'));
+    await expect(resolveAllowedRootSubset([path.resolve(allowed)], path.resolve(other))).rejects.toMatchObject(
+      { code: 'path_outside_roots' },
+    );
   });
 });

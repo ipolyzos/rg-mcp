@@ -10,7 +10,7 @@ stdio MCP server: **read-only** search with an explicit filesystem allowlist, **
 |--------|------------------|
 | **Transport** | `StdioServerTransport`: stdin/stdout are MCP JSON-RPC only; nothing else on stdout. |
 | **MCP surface** | `McpServer`: tool definitions, Zod/JSON Schema for inputs and outputs. |
-| **Tool handlers** | Thin: validate args → call **SearchService** → return `structuredContent`. |
+| **Tool handlers** | Thin: validate args → search runner (e.g. `runSearchText`) → return `structuredContent`. |
 | **SearchService** | Build argv for `rg` or fallback `grep`, interpret exit codes, apply caps, map to shared result types. |
 | **PathGuard** | Resolve and verify all user paths stay under configured roots; actionable errors. |
 | **ProcessRunner** | `spawn(command, argv, { shell: false })`, byte limits, timeouts, no string shell. |
@@ -212,4 +212,4 @@ Prefer **parser-side** global match limits; `rg --max-count` is per-file, not a 
 
 ## Current code note
 
-The server registers the four tools above with validated inputs and `tool`-discriminated outputs. Handler bodies are **stubs** until **SearchService** wraps **PathGuard** and **ProcessRunner** (ripgrep `--json` / grep) behind each `execute*` entry point.
+The server registers the four tools above with validated inputs and `tool`-discriminated outputs. **`search_text`** is implemented via **PathGuard** (`resolveAllowedRootSubset`, `resolveSearchTargets`) and **ProcessRunner** (`runRipgrepJson` / `runGrepSearch`); the other tools remain stubs until wired similarly.
