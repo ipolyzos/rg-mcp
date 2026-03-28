@@ -3,13 +3,13 @@ import {
   type FileMatchAggregation,
   type MatchRecord,
   type RgMcpResultCommon,
-  type SearchInFilesToolResult,
   type SearchMatch,
   type SearchTextToolResult,
   type ToolContext,
   type TruncationReason,
 } from '../types.js';
-import type { SearchInFilesInput, SearchTextInput } from '../tools/tool-inputs.js';
+import type { SearchTextInput } from '../tools/tool-inputs.js';
+import type { LineOrientedParseOutcome } from './rg-json-parse.js';
 
 const STUB_WARNING =
   'Search execution is not implemented yet; this response is a structured stub only.';
@@ -111,108 +111,17 @@ export function createStubSearchTextResult(
   return { ...common, tool: 'search_text', queryMode: 'text', matches: [] };
 }
 
-export function createStubSearchInFilesResult(
-  ctx: ToolContext,
-  input: SearchInFilesInput,
-): SearchInFilesToolResult {
-  const globs = input.fileIncludeGlobs;
-  const common = buildCommonResult(ctx, {
-    queryMode: 'text',
-    pattern: input.pattern,
-    includePatterns: globs,
-    excludePatterns: input.excludeGlob,
-    pathScope: input.pathFilter,
-    totalMatchCount: 0,
-    truncated: false,
-    warnings: [STUB_WARNING],
-    completedSuccessfully: true,
-  });
-  return {
-    ...common,
-    tool: 'search_in_files',
-    queryMode: 'text',
-    fileIncludeGlobs: [...globs],
-    matches: [],
-  };
-}
-
-interface RgJsonMatch {
-  readonly type?: string;
-  readonly data?: {
-    readonly path?: { readonly text?: string };
-    readonly lines?: { readonly text?: string };
-    readonly line_number?: unknown;
-    readonly submatches?: readonly {
-      readonly match?: { readonly text?: string };
-      readonly start?: number;
-    }[];
-  };
-}
-
 function trimSnippet(text: string, maxLen: number): string {
   const normalized = text.replace(/\r?\n$/, '');
   if (normalized.length <= maxLen) return normalized;
   return normalized.slice(0, maxLen) + '…';
 }
 
-/** 1-based column from first submatch byte offset when ripgrep JSON provides it. */
-function columnFromSubmatch(lineText: string, startByte?: number): number | undefined {
-  if (startByte === undefined || !Number.isFinite(startByte) || startByte < 0) return undefined;
-  const slice = Buffer.from(lineText, 'utf8').subarray(0, startByte + 1);
-  const col = slice.toString('utf8').length;
-  return col >= 1 ? col : undefined;
-}
+export type { LineOrientedParseOutcome } from './rg-json-parse.js';
+export { lineOrientedParseFootnotes, parseRipgrepJsonStream } from './rg-json-parse.js';
 
-export interface LineOrientedParseOutcome {
-  readonly matches: SearchMatch[];
-  /** True when collection stopped because `maxResults` matches were gathered. */
-  readonly hitResultCap: boolean;
-}
-
-export function parseRipgrepJsonStream(
-  stdout: string,
-  maxResults: number,
-  maxSnippetLength: number,
-): LineOrientedParseOutcome {
-  const matches: SearchMatch[] = [];
-  const lines = stdout.split('\n');
-  for (const line of lines) {
-    if (!line.trim()) continue;
-    let obj: RgJsonMatch;
-    try {
-      obj = JSON.parse(line) as RgJsonMatch;
-    } catch {
-      continue;
-    }
-    if (obj.type !== 'match' || !obj.data) continue;
-    const p = obj.data.path?.text;
-    const ln = obj.data.line_number;
-    const raw = obj.data.lines?.text ?? '';
-    if (p === undefined || typeof ln !== 'number' || !Number.isFinite(ln)) continue;
-    const lineNoNl = raw.replace(/\r?\n$/, '');
-    const sub = obj.data.submatches?.[0];
-    const matchedSpan = sub?.match?.text;
-    const start = sub?.start;
-    const col = columnFromSubmatch(lineNoNl, start);
-    const snippet = trimSnippet(lineNoNl, maxSnippetLength);
-    const trimmedMatch =
-      matchedSpan !== undefined && matchedSpan !== ''
-        ? trimSnippet(matchedSpan, maxSnippetLength)
-        : undefined;
-    const row: SearchMatch = {
-      path: p,
-      line: ln,
-      text: snippet,
-      ...(trimmedMatch !== undefined ? { matchText: trimmedMatch } : {}),
-      ...(col !== undefined ? { column: col } : {}),
-    };
-    matches.push(row);
-    if (matches.length >= maxResults) {
-      return { matches, hitResultCap: true };
-    }
-  }
-  return { matches, hitResultCap: false };
-}
+/** Bound per-line work when parsing `grep -Hn` output (paths with `:` in the name may mis-parse; see README). */
+const MAX_GREP_OUTPUT_LINE_CHARS = 512_000;
 
 export function parseGrepOutput(
   stdout: string,
@@ -220,8 +129,13 @@ export function parseGrepOutput(
   maxSnippetLength: number,
 ): LineOrientedParseOutcome {
   const matches: SearchMatch[] = [];
+  let skippedOversizedLines = 0;
   for (const line of stdout.split('\n')) {
     if (!line) continue;
+    if (line.length > MAX_GREP_OUTPUT_LINE_CHARS) {
+      skippedOversizedLines += 1;
+      continue;
+    }
     const m = /^(.+):(\d+):(.*)$/.exec(line);
     if (!m) continue;
     const file = m[1];
@@ -238,10 +152,22 @@ export function parseGrepOutput(
       matchText: snippet,
     });
     if (matches.length >= maxResults) {
-      return { matches, hitResultCap: true };
+      return {
+        matches,
+        hitResultCap: true,
+        malformedJsonLines: 0,
+        skippedMatchEvents: 0,
+        skippedOversizedLines,
+      };
     }
   }
-  return { matches, hitResultCap: false };
+  return {
+    matches,
+    hitResultCap: false,
+    malformedJsonLines: 0,
+    skippedMatchEvents: 0,
+    skippedOversizedLines,
+  };
 }
 
 export function summarizeProcessDiagnostics(result: {
@@ -252,9 +178,20 @@ export function summarizeProcessDiagnostics(result: {
   stderrTruncated: boolean;
 }): string[] {
   const d: string[] = [];
-  if (result.timedOut) d.push('search timed out');
-  if (result.stdoutTruncated) d.push('stdout was truncated at configured maxOutputBytes');
-  if (result.stderrTruncated) d.push('stderr was truncated (internal limit)');
+  if (result.timedOut) d.push('Search subprocess timed out (RG_MCP_PROCESS_TIMEOUT_MS).');
+  if (result.stdoutTruncated) {
+    d.push(
+      'Stdout was truncated at RG_MCP_MAX_OUTPUT_BYTES; results may be incomplete (truncationReason may be output_byte_limit).',
+    );
+  }
+  if (result.stderrTruncated) {
+    d.push('Stderr from search binary was truncated (internal capture limit).');
+  }
+  if (result.exitCode !== null && result.exitCode >= 2) {
+    d.push(
+      'Search process exited with an error code (often invalid pattern/flags or I/O). Inspect stderr snippet below.',
+    );
+  }
   if (result.exitCode !== null && result.exitCode !== 0 && result.stderr.trim()) {
     d.push(`process stderr: ${result.stderr.trim().slice(0, 2000)}`);
   }
