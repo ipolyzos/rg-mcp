@@ -195,4 +195,4 @@ Prefer **parser-side** global match limits; `rg --max-count` is per-file, not a 
 
 ## Current code note
 
-The repository currently ships a single `code_search` tool. Evolving to this design means splitting implementations into the four tools above, reusing **SearchService**, **PathGuard**, and **ProcessRunner**, and aligning outputs with the `kind` field in section 2.
+The server registers the four tools above with validated inputs and `kind`-tagged outputs. Handler bodies are **stubs** until **SearchService** wraps **PathGuard** and **ProcessRunner** (ripgrep `--json` / grep) behind each `execute*` entry point.

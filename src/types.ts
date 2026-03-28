@@ -18,3 +18,10 @@ export interface SearchMatch {
   line: number;
   text: string;
 }
+
+/** Passed into tool handlers once the server has resolved config and backend. */
+export interface ToolContext {
+  readonly config: RgMcpConfig;
+  readonly backend: ResolvedSearchBackend;
+}
+
