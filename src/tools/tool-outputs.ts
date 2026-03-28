@@ -64,7 +64,7 @@ export const countMatchesOutputSchema = rgMcpResultSharedSchema.extend({
 
 export const searchInFilesOutputSchema = rgMcpResultSharedSchema.extend({
   tool: z.literal('search_in_files'),
-  queryMode: z.literal('text'),
+  queryMode: z.enum(['text', 'regex']),
   fileIncludeGlobs: z.array(z.string()),
   matches: z.array(matchRecordSchema),
   perFile: z.array(fileAggregationSchema).optional(),
