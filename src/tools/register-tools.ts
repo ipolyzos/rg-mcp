@@ -1,0 +1,137 @@
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { ZodError } from 'zod';
+import type { ToolContext } from '../types.js';
+import { executeCountMatches } from './handlers/count-matches.js';
+import { executeSearchInFiles } from './handlers/search-in-files.js';
+import { executeSearchRegex } from './handlers/search-regex.js';
+import { executeSearchText } from './handlers/search-text.js';
+import {
+  countMatchesInputSchema,
+  searchInFilesInputSchema,
+  searchRegexInputSchema,
+  searchTextInputSchema,
+} from './tool-inputs.js';
+import {
+  countMatchesOutputSchema,
+  searchInFilesOutputSchema,
+  searchRegexOutputSchema,
+  searchTextOutputSchema,
+} from './tool-outputs.js';
+
+function invalidArguments(error: ZodError) {
+  return {
+    isError: true as const,
+    content: [
+      {
+        type: 'text' as const,
+        text: JSON.stringify({ error: 'invalid_arguments', details: error.issues }, null, 0),
+      },
+    ],
+  };
+}
+
+function executionFailed(err: unknown) {
+  const message = err instanceof Error ? err.message : String(err);
+  return {
+    isError: true as const,
+    content: [
+      {
+        type: 'text' as const,
+        text: JSON.stringify({ error: 'execution_failed', message }),
+      },
+    ],
+  };
+}
+
+function ok<S extends Record<string, unknown>>(structured: S) {
+  return {
+    content: [{ type: 'text' as const, text: JSON.stringify(structured) }],
+    structuredContent: structured,
+  };
+}
+
+export function registerSearchTools(server: McpServer, ctx: ToolContext): void {
+  server.registerTool(
+    'search_text',
+    {
+      title: 'Literal text search',
+      description:
+        'Fixed-string search within configured roots (stub: empty matches until ripgrep is wired).',
+      inputSchema: searchTextInputSchema,
+      outputSchema: searchTextOutputSchema,
+      annotations: { readOnlyHint: true },
+    },
+    async (args) => {
+      const parsed = searchTextInputSchema.safeParse(args);
+      if (!parsed.success) return invalidArguments(parsed.error);
+      try {
+        return ok(await executeSearchText(ctx, parsed.data));
+      } catch (e) {
+        return executionFailed(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    'search_regex',
+    {
+      title: 'Regular expression search',
+      description:
+        'Regex search with ripgrep/PCRE2 when implemented (stub: empty matches).',
+      inputSchema: searchRegexInputSchema,
+      outputSchema: searchRegexOutputSchema,
+      annotations: { readOnlyHint: true },
+    },
+    async (args) => {
+      const parsed = searchRegexInputSchema.safeParse(args);
+      if (!parsed.success) return invalidArguments(parsed.error);
+      try {
+        return ok(await executeSearchRegex(ctx, parsed.data));
+      } catch (e) {
+        return executionFailed(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    'count_matches',
+    {
+      title: 'Count matches',
+      description:
+        'Count occurrences with optional per-file grouping (stub: zero totals).',
+      inputSchema: countMatchesInputSchema,
+      outputSchema: countMatchesOutputSchema,
+      annotations: { readOnlyHint: true },
+    },
+    async (args) => {
+      const parsed = countMatchesInputSchema.safeParse(args);
+      if (!parsed.success) return invalidArguments(parsed.error);
+      try {
+        return ok(await executeCountMatches(ctx, parsed.data));
+      } catch (e) {
+        return executionFailed(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    'search_in_files',
+    {
+      title: 'Search within file patterns',
+      description:
+        'Literal search limited by file globs and optional path filter (stub: empty matches).',
+      inputSchema: searchInFilesInputSchema,
+      outputSchema: searchInFilesOutputSchema,
+      annotations: { readOnlyHint: true },
+    },
+    async (args) => {
+      const parsed = searchInFilesInputSchema.safeParse(args);
+      if (!parsed.success) return invalidArguments(parsed.error);
+      try {
+        return ok(await executeSearchInFiles(ctx, parsed.data));
+      } catch (e) {
+        return executionFailed(e);
+      }
+    },
+  );
+}
