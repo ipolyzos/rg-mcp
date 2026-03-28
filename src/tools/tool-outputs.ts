@@ -58,6 +58,7 @@ export const countMatchesOutputSchema = rgMcpResultSharedSchema.extend({
   tool: z.literal('count_matches'),
   queryMode: z.enum(['text', 'regex']),
   groupByFile: z.boolean(),
+  filesWithMatches: z.number().int().nonnegative(),
   byFile: z.array(fileAggregationSchema),
 });
 

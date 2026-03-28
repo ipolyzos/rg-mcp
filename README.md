@@ -76,10 +76,10 @@ Structured JSON via `structuredContent`. Logging stays on **stderr** only.
 |------|------|
 | `search_text` | Literal / fixed-string search (`rg -F`; `grep -F` fallback). Optional: `root`, `path`, `includeGlob` / `excludeGlob`, `caseSensitive` (default true), `includeHidden`, `maxResults` (capped by `RG_MCP_MAX_RESULTS`) |
 | `search_regex` | Regex via ripgrep `--engine default` + `--json` (not PCRE2). Optional: `root`, `path`, globs, `caseSensitive`, `includeHidden`, `maxResults`, `multiline` (`-U`, `--multiline-dotall`). Requires `rg` |
-| `count_matches` | Totals; optional `groupByFile` (default true) |
+| `count_matches` | Totals + `filesWithMatches`; optional `groupByFile` (default true). `queryMode` `text`|`regex`; ripgrep `--count-matches` / `--stats --quiet` for totals-only |
 | `search_in_files` | Literal search with `fileIncludeGlobs` and optional `pathFilter` |
 
-`search_text` and `search_regex` are implemented; other search tools remain **stubs** until wired. Inputs are validated (relative paths; globs cannot be absolute or contain `..`).
+`search_text`, `search_regex`, and `count_matches` are implemented; remaining tools are **stubs** until wired. Inputs are validated (relative paths; globs cannot be absolute or contain `..`).
 
 Each **`structuredContent`** payload is **schema v1**: `tool`, `schemaVersion`, `backend` (`rg` \| `grep`), `queryMode`, `rootsSearched`, include/exclude patterns, `totalMatchCount`, `truncated`, `truncationReason`, `warnings`, `completedSuccessfully`, and tool-specific fields (`matches`, `perFile`, `byFile`, …). See [docs/architecture.md](docs/architecture.md).
 

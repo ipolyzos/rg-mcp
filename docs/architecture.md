@@ -95,6 +95,7 @@ interface CountMatchesToolResult extends RgMcpResultCommon {
   tool: 'count_matches';
   queryMode: QueryMode;
   groupByFile: boolean;
+  filesWithMatches: number;
   byFile: FileMatchAggregation[];
 }
 
@@ -107,7 +108,7 @@ interface SearchInFilesToolResult extends RgMcpResultCommon {
 }
 ```
 
-Helpers: `src/lib/output.ts` (`buildCommonResult`, `searchMatchToRecord`, `aggregateMatchRecordsByPath`, parsers).
+Helpers: `src/lib/output.ts` (`buildCommonResult`, `searchMatchToRecord`, `aggregateMatchRecordsByPath`, parsers); `src/lib/rg-count-parse.ts` for `count_matches` stats / `path:count` lines.
 
 ---
 
@@ -133,7 +134,7 @@ Invalid config → log to **stderr** and exit non-zero **before** stdio negotiat
 |------|-----------|----------------|
 | `search_text` | Fixed-string search | `runSearchText` (`rg -F`, `grep -F`) |
 | `search_regex` | Regex search | `runSearchRegex` (`rg --json --engine default`, `grep` unsupported) |
-| `count_matches` | Counts only | `SearchService.countMatches` (e.g. `rg` JSON summary / counts; simpler for `grep`) |
+| `count_matches` | Match counts | `runCountMatches` (`rg --count-matches`; totals-only adds `--stats --quiet`; text-mode grep uses `grep -Fro`) |
 | `search_in_files` | Literal search scoped by **file globs** + optional path filter | `SearchService.searchInFiles` |
 
 Handlers **must not** parse argv, spawn processes, or read files directly.
@@ -182,7 +183,7 @@ Prefer **parser-side** global match limits; `rg --max-count` is per-file, not a 
 | Case | Mode |
 |------|------|
 | `search_text`, `search_regex`, `search_in_files` with `rg` | **`--json`** line-delimited records: stable `path`, `line_number`, `lines.text`, optional submatch offsets → `column`. |
-| `count_matches` with `rg` | Prefer **JSON**-derived stats or `--count-matches`-style data with a **defined** mapping; avoid ad hoc plaintext. |
+| `count_matches` with `rg` | **`--count-matches`** (incompatible with `--json`); totals-only parses the **`--stats`** block; grouped mode parses `path:count` lines. |
 | **grep** fallback | Line-oriented `file:line:text` parsed into `SearchMatch` → `MatchRecord`; **never** return raw stream as the structured payload. |
 | Debugging | If JSON parse fails, surface a **short** diagnostic in `warnings`, not a dump of stdout. |
 
@@ -212,4 +213,4 @@ Prefer **parser-side** global match limits; `rg --max-count` is per-file, not a 
 
 ## Current code note
 
-The server registers the four tools above with validated inputs and `tool`-discriminated outputs. **`search_text`** and **`search_regex`** use **PathGuard** and **ProcessRunner** (`runRipgrepJson`; `search_regex` rejects when the resolved backend is `grep` only). Remaining tools are stubs until wired.
+The server registers the four tools above with validated inputs and `tool`-discriminated outputs. **`search_text`**, **`search_regex`**, and **`count_matches`** use **PathGuard** and **ProcessRunner** (`runRipgrepJson` for search tools; `count_matches` uses plain `rg` stdout from `--count-matches`). **`search_in_files`** remains a stub until wired.
