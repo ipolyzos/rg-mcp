@@ -1,4 +1,25 @@
-import type { SearchMatch } from '../types.js';
+import {
+  RG_MCP_RESULT_SCHEMA_VERSION,
+  type CountMatchesToolResult,
+  type FileMatchAggregation,
+  type MatchRecord,
+  type RgMcpResultCommon,
+  type SearchInFilesToolResult,
+  type SearchRegexToolResult,
+  type SearchMatch,
+  type SearchTextToolResult,
+  type ToolContext,
+  type TruncationReason,
+} from '../types.js';
+import type {
+  CountMatchesInput,
+  SearchInFilesInput,
+  SearchRegexInput,
+  SearchTextInput,
+} from '../tools/tool-inputs.js';
+
+const STUB_WARNING =
+  'Search execution is not implemented yet; this response is a structured stub only.';
 
 export function formatRipgrepMaxFilesize(bytes: number): string {
   if (bytes <= 0) return '1K';
@@ -11,12 +32,164 @@ export function formatRipgrepMaxFilesize(bytes: number): string {
   return `${String(m)}M`;
 }
 
+/** Map parser output to stable `MatchRecord`s (optional UTF-8 column when known). */
+export function searchMatchToRecord(match: SearchMatch, columnOverride?: number): MatchRecord {
+  const text = match.text;
+  const col = columnOverride ?? match.column;
+  const rec: MatchRecord = {
+    path: match.path,
+    line: match.line,
+    matchText: text,
+    snippet: text,
+  };
+  if (col !== undefined) {
+    return { ...rec, column: col };
+  }
+  return rec;
+}
+
+/** Sorted per-file totals for dashboards / LLM summaries. */
+export function aggregateMatchRecordsByPath(matches: readonly MatchRecord[]): FileMatchAggregation[] {
+  const map = new Map<string, number>();
+  for (const m of matches) {
+    map.set(m.path, (map.get(m.path) ?? 0) + 1);
+  }
+  return [...map.entries()]
+    .map(([path, matchCount]) => ({ path, matchCount }))
+    .sort((a, b) => a.path.localeCompare(b.path));
+}
+
+export function totalMatchCountFromRecords(matches: readonly MatchRecord[]): number {
+  return matches.length;
+}
+
+export function totalMatchCountFromByFile(rows: readonly FileMatchAggregation[]): number {
+  return rows.reduce((sum, r) => sum + r.matchCount, 0);
+}
+
+export function buildCommonResult(
+  ctx: ToolContext,
+  fields: {
+    readonly queryMode: RgMcpResultCommon['queryMode'];
+    readonly pattern: string;
+    readonly includePatterns?: string[] | undefined;
+    readonly excludePatterns?: string[] | undefined;
+    readonly pathScope?: string | undefined;
+    readonly totalMatchCount: number;
+    readonly truncated: boolean;
+    readonly truncationReason?: TruncationReason | undefined;
+    readonly warnings: readonly string[];
+    readonly completedSuccessfully: boolean;
+  },
+): RgMcpResultCommon {
+  return {
+    schemaVersion: RG_MCP_RESULT_SCHEMA_VERSION,
+    backend: ctx.backend,
+    queryMode: fields.queryMode,
+    rootsSearched: [...ctx.config.roots],
+    pattern: fields.pattern,
+    totalMatchCount: fields.totalMatchCount,
+    truncated: fields.truncated,
+    warnings: [...fields.warnings],
+    completedSuccessfully: fields.completedSuccessfully,
+    ...(fields.includePatterns !== undefined ? { includePatterns: [...fields.includePatterns] } : {}),
+    ...(fields.excludePatterns !== undefined ? { excludePatterns: [...fields.excludePatterns] } : {}),
+    ...(fields.pathScope !== undefined ? { pathScope: fields.pathScope } : {}),
+    ...(fields.truncationReason !== undefined ? { truncationReason: fields.truncationReason } : {}),
+  };
+}
+
+export function createStubSearchTextResult(
+  ctx: ToolContext,
+  input: SearchTextInput,
+): SearchTextToolResult {
+  const common = buildCommonResult(ctx, {
+    queryMode: 'text',
+    pattern: input.pattern,
+    includePatterns: input.includeGlob,
+    excludePatterns: input.excludeGlob,
+    pathScope: input.path,
+    totalMatchCount: 0,
+    truncated: false,
+    warnings: [STUB_WARNING],
+    completedSuccessfully: true,
+  });
+  return { ...common, tool: 'search_text', queryMode: 'text', matches: [] };
+}
+
+export function createStubSearchRegexResult(
+  ctx: ToolContext,
+  input: SearchRegexInput,
+): SearchRegexToolResult {
+  const common = buildCommonResult(ctx, {
+    queryMode: 'regex',
+    pattern: input.pattern,
+    includePatterns: input.includeGlob,
+    excludePatterns: input.excludeGlob,
+    pathScope: input.path,
+    totalMatchCount: 0,
+    truncated: false,
+    warnings: [STUB_WARNING],
+    completedSuccessfully: true,
+  });
+  return { ...common, tool: 'search_regex', queryMode: 'regex', matches: [] };
+}
+
+export function createStubCountMatchesResult(
+  ctx: ToolContext,
+  input: CountMatchesInput,
+): CountMatchesToolResult {
+  const common = buildCommonResult(ctx, {
+    queryMode: input.queryMode,
+    pattern: input.pattern,
+    includePatterns: input.includeGlob,
+    excludePatterns: input.excludeGlob,
+    pathScope: input.path,
+    totalMatchCount: 0,
+    truncated: false,
+    warnings: [STUB_WARNING],
+    completedSuccessfully: true,
+  });
+  return {
+    ...common,
+    tool: 'count_matches',
+    groupByFile: input.groupByFile,
+    byFile: [],
+  };
+}
+
+export function createStubSearchInFilesResult(
+  ctx: ToolContext,
+  input: SearchInFilesInput,
+): SearchInFilesToolResult {
+  const globs = input.fileIncludeGlobs;
+  const common = buildCommonResult(ctx, {
+    queryMode: 'text',
+    pattern: input.pattern,
+    includePatterns: globs,
+    excludePatterns: input.excludeGlob,
+    pathScope: input.pathFilter,
+    totalMatchCount: 0,
+    truncated: false,
+    warnings: [STUB_WARNING],
+    completedSuccessfully: true,
+  });
+  return {
+    ...common,
+    tool: 'search_in_files',
+    queryMode: 'text',
+    fileIncludeGlobs: [...globs],
+    matches: [],
+  };
+}
+
 interface RgJsonMatch {
   readonly type?: string;
   readonly data?: {
     readonly path?: { readonly text?: string };
     readonly lines?: { readonly text?: string };
     readonly line_number?: unknown;
+    readonly submatches?: readonly { readonly start?: number }[];
   };
 }
 
@@ -24,6 +197,14 @@ function trimSnippet(text: string, maxLen: number): string {
   const normalized = text.replace(/\r?\n$/, '');
   if (normalized.length <= maxLen) return normalized;
   return normalized.slice(0, maxLen) + '…';
+}
+
+/** 1-based column from first submatch byte offset when ripgrep JSON provides it. */
+function columnFromSubmatch(lineText: string, startByte?: number): number | undefined {
+  if (startByte === undefined || !Number.isFinite(startByte) || startByte < 0) return undefined;
+  const slice = Buffer.from(lineText, 'utf8').subarray(0, startByte + 1);
+  const col = slice.toString('utf8').length;
+  return col >= 1 ? col : undefined;
 }
 
 export function parseRipgrepJsonStream(
@@ -46,10 +227,14 @@ export function parseRipgrepJsonStream(
     const ln = obj.data.line_number;
     const raw = obj.data.lines?.text ?? '';
     if (p === undefined || typeof ln !== 'number' || !Number.isFinite(ln)) continue;
+    const text = trimSnippet(raw, maxSnippetLength);
+    const start = obj.data.submatches?.[0]?.start;
+    const col = columnFromSubmatch(raw.replace(/\r?\n$/, ''), start);
     matches.push({
       path: p,
       line: ln,
-      text: trimSnippet(raw, maxSnippetLength),
+      text,
+      ...(col !== undefined ? { column: col } : {}),
     });
     if (matches.length >= maxResults) {
       return { matches, truncated: true };
