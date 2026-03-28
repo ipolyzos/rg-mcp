@@ -2,7 +2,49 @@ import { mkdir, mkdtemp } from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { resolveSearchTargets } from './paths.js';
+import {
+  PathError,
+  assertRelativeSearchPath,
+  isPathInsideRoot,
+  resolveSearchTargets,
+} from './paths.js';
+
+describe('isPathInsideRoot', () => {
+  it('allows root itself and nested paths', () => {
+    const root = '/project';
+    expect(isPathInsideRoot(root, '/project')).toBe(true);
+    expect(isPathInsideRoot(root, '/project/src')).toBe(true);
+    expect(isPathInsideRoot(root, '/project/../project/src')).toBe(true);
+  });
+
+  it('rejects siblings and prefixes', () => {
+    expect(isPathInsideRoot('/project', '/project2')).toBe(false);
+    expect(isPathInsideRoot('/project', '/proj')).toBe(false);
+    expect(isPathInsideRoot('/project', '/')).toBe(false);
+  });
+});
+
+describe('assertRelativeSearchPath', () => {
+  it('allows simple relative paths', () => {
+    expect(() => assertRelativeSearchPath('src')).not.toThrow();
+    expect(() => assertRelativeSearchPath(path.join('src', 'foo'))).not.toThrow();
+  });
+
+  it('rejects absolute paths', () => {
+    expect(() => assertRelativeSearchPath('/etc/passwd')).toThrow(PathError);
+    try {
+      assertRelativeSearchPath('/etc');
+    } catch (e) {
+      expect(e).toBeInstanceOf(PathError);
+      expect((e as PathError).code).toBe('path_not_relative');
+    }
+  });
+
+  it('rejects traversal segments', () => {
+    expect(() => assertRelativeSearchPath('..')).toThrow(PathError);
+    expect(() => assertRelativeSearchPath('foo/../../etc')).toThrow(PathError);
+  });
+});
 
 describe('resolveSearchTargets', () => {
   it('returns all roots when subpath omitted', async () => {
@@ -22,14 +64,18 @@ describe('resolveSearchTargets', () => {
 
   it('rejects path traversal', async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-tr-'));
-    await expect(resolveSearchTargets([root], '..')).rejects.toThrow(/root/);
-    await expect(resolveSearchTargets([root], 'foo/../../etc')).rejects.toThrow(
-      /outside the root|contain \.\. segments/,
-    );
+    await expect(resolveSearchTargets([root], '..')).rejects.toMatchObject({
+      code: 'path_traversal',
+    });
+    await expect(resolveSearchTargets([root], 'foo/../../etc')).rejects.toMatchObject({
+      code: 'path_traversal',
+    });
   });
 
   it('rejects absolute subpaths', async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-abs-'));
-    await expect(resolveSearchTargets([root], '/etc/passwd')).rejects.toThrow(/relative/);
+    await expect(resolveSearchTargets([root], '/etc/passwd')).rejects.toMatchObject({
+      code: 'path_not_relative',
+    });
   });
 });
