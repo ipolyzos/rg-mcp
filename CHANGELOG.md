@@ -9,17 +9,18 @@ explicitly.
 
 ## [Unreleased]
 
-### Fixed
-
-- `docs/contributing.md` — link to `CHANGELOG.md` uses `../CHANGELOG.md` so link checks and readers resolve from `docs/`.
-
 ### Added
 
+- GitHub Actions **CI** workflow (lint, build, test) with JUnit artifact (`npm run test:ci`) and **Checks** publishing via `EnricoMi/publish-unit-test-result-action`.
 - `scripts/npm.sh` — run npm without legacy `npm_config_devdir` (avoids IDE/sandbox warning).
 - `docs/contributing.md` — map from concern to source files, test commands, PR checks.
 - `CHANGELOG.md` — release and schema notes for consumers.
 - README — table of contents, stdio MCP host configuration example, troubleshooting.
 - `SECURITY.md`, `docs/client-contract.md`, `docs/releasing.md`, `docs/deployment.md`, `docs/decisions/` (ADRs), `docs/generated/tool-schemas.json` + `npm run docs:schemas`, Dockerfile, `CODE_OF_CONDUCT.md`, GitHub PR/issue templates, markdown link CI (`.github/workflows/markdown-links.yml`).
+
+### Fixed
+
+- `docs/contributing.md` — link to `CHANGELOG.md` uses `../CHANGELOG.md` so link checks and readers resolve from `docs/`.
 
 ## [0.1.0] — 2026-03-28
 
