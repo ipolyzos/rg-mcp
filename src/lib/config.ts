@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, realpath, stat } from 'node:fs/promises';
 import * as path from 'node:path';
 import { z } from 'zod';
 import type { RgMcpConfig, SearchBackendPreference } from '../types.js';
@@ -11,15 +11,27 @@ export class ConfigError extends Error {
   }
 }
 
-const fileSchema = z.object({
-  roots: z.array(z.string().min(1)).min(1),
-  maxResults: z.number().int().positive().max(500_000).optional(),
-  maxFileBytes: z.number().int().positive().max(512 * 1024 * 1024).optional(),
-  maxSnippetLength: z.number().int().positive().max(32_000).optional(),
-  backend: z.enum(['rg', 'grep', 'auto']).optional(),
-  processTimeoutMs: z.number().int().positive().max(900_000).optional(),
-  maxOutputBytes: z.number().int().positive().max(256 * 1024 * 1024).optional(),
-});
+const fileSchema = z
+  .object({
+    roots: z.array(z.string().min(1)).optional(),
+    allowedRoots: z.array(z.string().min(1)).optional(),
+    maxResults: z.number().int().positive().max(500_000).optional(),
+    maxFileBytes: z.number().int().positive().max(512 * 1024 * 1024).optional(),
+    maxFileSize: z.number().int().positive().max(512 * 1024 * 1024).optional(),
+    maxSnippetLength: z.number().int().positive().max(32_000).optional(),
+    backend: z.enum(['rg', 'grep', 'auto']).optional(),
+    processTimeoutMs: z.number().int().positive().max(900_000).optional(),
+    maxOutputBytes: z.number().int().positive().max(256 * 1024 * 1024).optional(),
+  })
+  .superRefine((data, ctx) => {
+    const roots = data.roots ?? data.allowedRoots;
+    if (roots === undefined || roots.length === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'JSON must include a non-empty roots or allowedRoots array',
+      });
+    }
+  });
 
 const defaults = {
   maxResults: 200,
@@ -30,7 +42,11 @@ const defaults = {
   maxOutputBytes: 8 * 1024 * 1024,
 } as const;
 
-function parseRoots(raw: string | undefined): string[] | undefined {
+/**
+ * Parse a comma- or semicolon-separated allowlist (single path if no delimiter).
+ * Pure: safe to unit test without touching `process.env`.
+ */
+export function parseAllowedRootsList(raw: string | undefined): string[] | undefined {
   if (raw === undefined || raw === '') return undefined;
   const parts = raw.includes(';')
     ? raw.split(';')
@@ -47,6 +63,48 @@ function parseIntEnv(key: string): number | undefined {
   const n = Number.parseInt(v, 10);
   if (!Number.isFinite(n)) throw new ConfigError(`${key} must be an integer`);
   return n;
+}
+
+/** First defined integer from env keys, left to right. */
+function parseIntEnvFirst(keys: readonly string[]): number | undefined {
+  for (const k of keys) {
+    const v = parseIntEnv(k);
+    if (v !== undefined) return v;
+  }
+  return undefined;
+}
+
+/**
+ * Resolve each configured root to a real directory path, ensure it exists,
+ * dedupe after canonicalization, and reject non-directory paths.
+ * Call at startup so every later path check shares a stable allowlist.
+ */
+export async function normalizeAllowedRoots(paths: readonly string[]): Promise<string[]> {
+  if (paths.length === 0) {
+    throw new ConfigError('At least one allowed root path is required');
+  }
+  const resolved = paths.map((p) => path.resolve(p.trim())).filter((p) => p.length > 0);
+  const canonical: string[] = [];
+  const seen = new Set<string>();
+  for (const p of resolved) {
+    let st;
+    try {
+      st = await stat(p);
+    } catch {
+      throw new ConfigError(
+        `Allowed root is missing or not reachable (check path or permissions): ${p}`,
+      );
+    }
+    if (!st.isDirectory()) {
+      throw new ConfigError(`Allowed root must be a directory, not a file: ${p}`);
+    }
+    const canon = await realpath(p);
+    if (!seen.has(canon)) {
+      seen.add(canon);
+      canonical.push(canon);
+    }
+  }
+  return canonical;
 }
 
 async function readConfigFile(filePath: string): Promise<Partial<RgMcpConfig>> {
@@ -70,11 +128,17 @@ async function readConfigFile(filePath: string): Promise<Partial<RgMcpConfig>> {
       `Invalid config file ${filePath}: ${f.error.issues.map((i) => i.message).join('; ')}`,
     );
   }
+  const rootList = f.data.roots ?? f.data.allowedRoots;
+  if (rootList === undefined || rootList.length === 0) {
+    throw new ConfigError(`Invalid config file ${filePath}: missing roots or allowedRoots`);
+  }
+  const maxFile =
+    f.data.maxFileBytes ?? f.data.maxFileSize ?? undefined;
   const partial: Partial<RgMcpConfig> = {
-    roots: f.data.roots.map((r) => path.resolve(r)),
+    roots: rootList.map((r) => path.resolve(r)),
   };
   if (f.data.maxResults !== undefined) partial.maxResults = f.data.maxResults;
-  if (f.data.maxFileBytes !== undefined) partial.maxFileBytes = f.data.maxFileBytes;
+  if (maxFile !== undefined) partial.maxFileBytes = maxFile;
   if (f.data.maxSnippetLength !== undefined) partial.maxSnippetLength = f.data.maxSnippetLength;
   if (f.data.backend !== undefined) partial.backend = f.data.backend;
   if (f.data.processTimeoutMs !== undefined) partial.processTimeoutMs = f.data.processTimeoutMs;
@@ -89,20 +153,30 @@ export async function loadConfig(): Promise<RgMcpConfig> {
       ? ({} satisfies Partial<RgMcpConfig>)
       : await readConfigFile(path.resolve(filePath));
 
-  const envRoots = parseRoots(process.env.RG_MCP_ROOTS);
-  const roots = envRoots?.map((r) => path.resolve(r)) ?? fromFile.roots;
+  const envList =
+    parseAllowedRootsList(process.env.RG_MCP_ALLOWED_ROOTS) ??
+    parseAllowedRootsList(process.env.RG_MCP_ROOTS);
+  const rawRoots =
+    envList !== undefined ? envList.map((r) => path.resolve(r)) : fromFile.roots;
 
-  if (roots === undefined || roots.length === 0) {
+  if (rawRoots === undefined || rawRoots.length === 0) {
     throw new ConfigError(
-      'Configure allowed roots with RG_MCP_CONFIG (roots array) or RG_MCP_ROOTS (comma- or semicolon-separated paths)',
+      'No allowed roots configured. Set RG_MCP_ALLOWED_ROOTS (or legacy RG_MCP_ROOTS), or RG_MCP_CONFIG with roots/allowedRoots.',
     );
   }
 
-  const maxResults = parseIntEnv('RG_MCP_MAX_RESULTS') ?? fromFile.maxResults ?? defaults.maxResults;
+  const roots = await normalizeAllowedRoots(rawRoots);
+
+  const maxResults =
+    parseIntEnv('RG_MCP_MAX_RESULTS') ?? fromFile.maxResults ?? defaults.maxResults;
   const maxFileBytes =
-    parseIntEnv('RG_MCP_MAX_FILE_BYTES') ?? fromFile.maxFileBytes ?? defaults.maxFileBytes;
+    parseIntEnvFirst(['RG_MCP_MAX_FILE_SIZE', 'RG_MCP_MAX_FILE_BYTES']) ??
+    fromFile.maxFileBytes ??
+    defaults.maxFileBytes;
   const maxSnippetLength =
-    parseIntEnv('RG_MCP_MAX_SNIPPET') ?? fromFile.maxSnippetLength ?? defaults.maxSnippetLength;
+    parseIntEnvFirst(['RG_MCP_MAX_SNIPPET_LENGTH', 'RG_MCP_MAX_SNIPPET']) ??
+    fromFile.maxSnippetLength ??
+    defaults.maxSnippetLength;
   const processTimeoutMs =
     parseIntEnv('RG_MCP_PROCESS_TIMEOUT_MS') ??
     fromFile.processTimeoutMs ??
