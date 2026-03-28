@@ -7,16 +7,16 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toJSONSchema } from 'zod';
 import {
-  countMatchesInputSchema,
-  searchInFilesInputSchema,
-  searchRegexInputSchema,
-  searchTextInputSchema,
+    countMatchesInputSchema,
+    searchInFilesInputSchema,
+    searchRegexInputSchema,
+    searchTextInputSchema,
 } from '../src/tools/tool-inputs.js';
 import {
-  countMatchesOutputSchema,
-  searchInFilesOutputSchema,
-  searchRegexOutputSchema,
-  searchTextOutputSchema,
+    countMatchesOutputSchema,
+    searchInFilesOutputSchema,
+    searchRegexOutputSchema,
+    searchTextOutputSchema,
 } from '../src/tools/tool-outputs.js';
 
 const rootDir = fileURLToPath(new URL('..', import.meta.url));
