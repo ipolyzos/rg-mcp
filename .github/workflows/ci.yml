@@ -2,6 +2,7 @@ name: CI
 
 # Continuous build, lint, and test; uploads JUnit for downstream tooling.
 on:
+  workflow_dispatch:
   push:
   pull_request:
 
