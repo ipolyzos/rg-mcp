@@ -1,44 +1,30 @@
-import * as path from 'node:path';
 import type { SearchTextInput } from '../tools/tool-inputs.js';
-import type { SearchMatch, SearchTextToolResult, ToolContext, TruncationReason } from '../types.js';
+import type { SearchTextToolResult, ToolContext, TruncationReason } from '../types.js';
 import {
-  aggregateMatchRecordsByPath,
-  buildCommonResult,
-  formatRipgrepMaxFilesize,
-  parseGrepOutput,
-  parseRipgrepJsonStream,
-  searchMatchToRecord,
-  summarizeProcessDiagnostics,
+    INCLUDE_HIDDEN_UNSUPPORTED_ON_GREP,
+    prependGrepFallbackWarnings,
+} from './grep-fallback.js';
+import {
+    matchListTruncationFields,
+    matchListWarningLines,
+    matchRecordsFromLineOrientedParse,
+} from './match-list-from-parse.js';
+import {
+    aggregateMatchRecordsByPath,
+    buildCommonResult,
+    formatRipgrepMaxFilesize,
+    parseGrepOutput,
+    parseRipgrepJsonStream,
 } from './output.js';
 import { resolveAllowedRootSubset, resolveSearchTargets } from './paths.js';
-import { runGrepSearch, runRipgrepJson } from './process.js';
+import { runGrepSearch, runRipgrepJson, type RunProcessResult } from './process.js';
+import type { LineOrientedParseOutcome } from './rg-json-parse.js';
 import { buildGrepLiteralSearchArgs, buildRipgrepLiteralSearchArgs } from './rg-literal-args.js';
-
-const GREP_FALLBACK_WARNING =
-  'grep backend: line-based output only; no ripgrep JSON or per-match column metadata.';
-
-function effectiveMaxResults(requested: number | undefined, configMax: number): number {
-  if (requested === undefined) return configMax;
-  return Math.max(1, Math.min(requested, configMax));
-}
-
-function displayPath(filePath: string, roots: readonly string[]): string {
-  const norm = path.normalize(filePath);
-  for (const root of roots) {
-    const rel = path.relative(root, norm);
-    if (rel === '' || (!rel.startsWith(`..${path.sep}`) && rel !== '..' && !path.isAbsolute(rel))) {
-      return rel === '' ? '.' : rel;
-    }
-  }
-  return filePath;
-}
-
-function relativizeMatches(matches: readonly SearchMatch[], roots: readonly string[]): SearchMatch[] {
-  return matches.map((m) => ({
-    ...m,
-    path: displayPath(m.path, roots),
-  }));
-}
+import { clampMaxResults, stderrCaptureBudget } from './search-bounds.js';
+import {
+    failureStateFromInfrastructure,
+    failureStateFromSearchToolError,
+} from './truncation-from-subprocess.js';
 
 function buildFailedTextResult(
   ctx: ToolContext,
@@ -76,28 +62,13 @@ function successFromParsed(
   ctx: ToolContext,
   input: SearchTextInput,
   narrowedRoots: readonly string[],
-  parsed: { matches: SearchMatch[]; hitResultCap: boolean },
-  raw: {
-    stdoutTruncated: boolean;
-    exitCode: number | null;
-    timedOut: boolean;
-    stderr: string;
-    stderrTruncated: boolean;
-  },
+  parsed: LineOrientedParseOutcome,
+  raw: RunProcessResult,
   extraWarnings: readonly string[],
 ): SearchTextToolResult {
-  const matches = relativizeMatches(parsed.matches, ctx.config.roots).map((m) =>
-    searchMatchToRecord(m),
-  );
-  const truncated = parsed.hitResultCap || raw.stdoutTruncated;
-  let truncationReason: TruncationReason | undefined;
-  if (raw.stdoutTruncated) {
-    truncationReason = 'output_byte_limit';
-  } else if (parsed.hitResultCap) {
-    truncationReason = 'match_limit';
-  }
-  const diag = summarizeProcessDiagnostics(raw);
-  const warnings = [...extraWarnings, ...diag];
+  const matches = matchRecordsFromLineOrientedParse(parsed, ctx.config.roots);
+  const { truncated, truncationReason } = matchListTruncationFields(parsed, raw);
+  const warnings = matchListWarningLines(parsed, raw, extraWarnings);
   const common = buildCommonResult(ctx, {
     queryMode: 'text',
     pattern: input.pattern,
@@ -131,21 +102,20 @@ export async function runSearchText(
 ): Promise<SearchTextToolResult> {
   const narrowedRoots = await resolveAllowedRootSubset(ctx.config.roots, input.root);
   const targets = await resolveSearchTargets(narrowedRoots, input.path);
-  const maxResults = effectiveMaxResults(input.maxResults, ctx.config.maxResults);
+  const maxResults = clampMaxResults(input.maxResults, ctx.config.maxResults);
   const caseSensitive = input.caseSensitive !== false;
   const includeHidden = input.includeHidden === true;
 
-  const warnings: string[] = [];
-  if (ctx.backend === 'grep') {
-    warnings.push(GREP_FALLBACK_WARNING);
-  }
   if (includeHidden && ctx.backend === 'grep') {
-    warnings.push(
-      'includeHidden with grep backend: ripgrep-style hidden-file rules do not apply; verify results.',
-    );
+    return buildFailedTextResult(ctx, input, narrowedRoots, {
+      warnings: prependGrepFallbackWarnings(ctx, [INCLUDE_HIDDEN_UNSUPPORTED_ON_GREP]),
+      completedSuccessfully: false,
+      truncated: false,
+    });
   }
 
-  const stderrBudget = Math.min(256 * 1024, ctx.config.maxOutputBytes);
+  const warnings: string[] = [];
+  const stderrBudget = stderrCaptureBudget(ctx.config.maxOutputBytes);
 
   if (ctx.backend === 'rg') {
     const args = buildRipgrepLiteralSearchArgs({
@@ -165,19 +135,21 @@ export async function runSearchText(
     });
 
     if (analysis.kind === 'infrastructure') {
+      const fail = failureStateFromInfrastructure(raw, analysis.reason);
       return buildFailedTextResult(ctx, input, narrowedRoots, {
-        warnings: [...warnings, ...summarizeProcessDiagnostics(raw)],
+        warnings: [...warnings, ...fail.warnings],
         completedSuccessfully: false,
-        truncated: analysis.reason === 'timeout',
-        truncationReason: analysis.reason === 'timeout' ? 'timeout' : undefined,
+        truncated: fail.truncated,
+        truncationReason: fail.truncationReason,
       });
     }
     if (analysis.toolError) {
+      const fail = failureStateFromSearchToolError(raw);
       return buildFailedTextResult(ctx, input, narrowedRoots, {
-        warnings: [...warnings, ...summarizeProcessDiagnostics(raw)],
+        warnings: [...warnings, ...fail.warnings],
         completedSuccessfully: false,
-        truncated: raw.stdoutTruncated,
-        truncationReason: raw.stdoutTruncated ? 'output_byte_limit' : undefined,
+        truncated: fail.truncated,
+        truncationReason: fail.truncationReason,
       });
     }
 
@@ -204,22 +176,31 @@ export async function runSearchText(
   });
 
   if (analysis.kind === 'infrastructure') {
+    const fail = failureStateFromInfrastructure(raw, analysis.reason);
     return buildFailedTextResult(ctx, input, narrowedRoots, {
-      warnings: [...warnings, ...summarizeProcessDiagnostics(raw)],
+      warnings: prependGrepFallbackWarnings(ctx, [...warnings, ...fail.warnings]),
       completedSuccessfully: false,
-      truncated: analysis.reason === 'timeout',
-      truncationReason: analysis.reason === 'timeout' ? 'timeout' : undefined,
+      truncated: fail.truncated,
+      truncationReason: fail.truncationReason,
     });
   }
   if (analysis.toolError) {
+    const fail = failureStateFromSearchToolError(raw);
     return buildFailedTextResult(ctx, input, narrowedRoots, {
-      warnings: [...warnings, ...summarizeProcessDiagnostics(raw)],
+      warnings: prependGrepFallbackWarnings(ctx, [...warnings, ...fail.warnings]),
       completedSuccessfully: false,
-      truncated: raw.stdoutTruncated,
-      truncationReason: raw.stdoutTruncated ? 'output_byte_limit' : undefined,
+      truncated: fail.truncated,
+      truncationReason: fail.truncationReason,
     });
   }
 
   const parsed = parseGrepOutput(raw.stdout, maxResults, ctx.config.maxSnippetLength);
-  return successFromParsed(ctx, input, narrowedRoots, parsed, raw, warnings);
+  return successFromParsed(
+    ctx,
+    input,
+    narrowedRoots,
+    parsed,
+    raw,
+    prependGrepFallbackWarnings(ctx, warnings),
+  );
 }
