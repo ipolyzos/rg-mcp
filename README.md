@@ -4,7 +4,7 @@
 
 Architecture and layering: [docs/architecture.md](docs/architecture.md). Contributor code map: [docs/contributing.md](docs/contributing.md). Release notes: [CHANGELOG.md](CHANGELOG.md).
 
-**Further documentation:** [Client contract](docs/client-contract.md) (schema v1 + errors) · [Security](SECURITY.md) · [Deployment](docs/deployment.md) · [Releasing](docs/releasing.md) · [ADRs](docs/decisions/README.md) · [Generated tool JSON Schema](docs/generated/tool-schemas.json)
+**Further documentation:** [Client contract](docs/client-contract.md) (schema v1 + errors) · [Security](SECURITY.md) · [Deployment](docs/deployment.md) · [Releasing](docs/releasing.md) · [ADRs](docs/decisions/README.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Generated tool JSON Schema](docs/generated/tool-schemas.json)
 
 ## Contents
 
@@ -42,6 +42,7 @@ Architecture and layering: [docs/architecture.md](docs/architecture.md). Contrib
 | [docs/deployment.md](docs/deployment.md) | Stdio checklist, **Dockerfile** usage, mounts and env. |
 | [docs/releasing.md](docs/releasing.md) | Version bump, CHANGELOG, npm publish, when to bump **`schemaVersion`**. |
 | [docs/decisions/](docs/decisions/README.md) | Short ADRs (four tools, Rust regex, GNU grep, global match cap). |
+| [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Community standards (Contributor Covenant 2.1). |
 
 ---
 
