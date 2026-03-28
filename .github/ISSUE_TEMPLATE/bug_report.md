@@ -26,4 +26,4 @@ Sanitized stderr (no secrets). If relevant, redacted `structuredContent` or MCP 
 
 ## Checklist
 
-- [ ] I read [docs/client-contract.md](https://github.com/null-box/rg-mcp/blob/main/docs/client-contract.md) for success vs error shapes.
+- [ ] I read [docs/client-contract.md](https://github.com/ipolyzos/rg-mcp/blob/main/docs/client-contract.md) for success vs error shapes.

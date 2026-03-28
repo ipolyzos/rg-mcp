@@ -10,7 +10,7 @@ What limitation are you hitting?
 
 ## Proposal
 
-Describe the desired behavior and how it fits the [read-only MCP model](https://github.com/null-box/rg-mcp#readme).
+Describe the desired behavior and how it fits the [read-only MCP model](https://github.com/ipolyzos/rg-mcp#readme).
 
 ## Alternatives
 
