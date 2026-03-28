@@ -65,10 +65,18 @@ export const searchTextInputSchema = z.object({
 
 export const searchRegexInputSchema = z.object({
   pattern: z.string().min(1).max(MAX_PATTERN),
+  root: z.string().min(1).max(4096).optional(),
   path: optionalRelativePath,
   includeGlob: globList,
   excludeGlob: globList,
   caseSensitive: z.boolean().optional(),
+  includeHidden: z.boolean().optional(),
+  maxResults: optionalMaxResults,
+  /**
+   * When true, enables ripgrep multiline search (`-U`) and dot-all (`--multiline-dotall`).
+   * Omit/false keeps line-oriented mode; raw `\\n` / `\\r` in the pattern string are rejected unless this is true.
+   */
+  multiline: z.boolean().optional(),
 });
 
 export const countMatchesInputSchema = z.object({

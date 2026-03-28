@@ -131,8 +131,8 @@ Invalid config → log to **stderr** and exit non-zero **before** stdio negotiat
 
 | Tool | Semantics | Delegates to |
 |------|-----------|----------------|
-| `search_text` | Fixed-string search | `SearchService.searchText` (`rg -F`, `grep -F`) |
-| `search_regex` | Regex search | `SearchService.searchRegex` (PCRE2 via `rg` when available) |
+| `search_text` | Fixed-string search | `runSearchText` (`rg -F`, `grep -F`) |
+| `search_regex` | Regex search | `runSearchRegex` (`rg --json --engine default`, `grep` unsupported) |
 | `count_matches` | Counts only | `SearchService.countMatches` (e.g. `rg` JSON summary / counts; simpler for `grep`) |
 | `search_in_files` | Literal search scoped by **file globs** + optional path filter | `SearchService.searchInFiles` |
 
@@ -212,4 +212,4 @@ Prefer **parser-side** global match limits; `rg --max-count` is per-file, not a 
 
 ## Current code note
 
-The server registers the four tools above with validated inputs and `tool`-discriminated outputs. **`search_text`** is implemented via **PathGuard** (`resolveAllowedRootSubset`, `resolveSearchTargets`) and **ProcessRunner** (`runRipgrepJson` / `runGrepSearch`); the other tools remain stubs until wired similarly.
+The server registers the four tools above with validated inputs and `tool`-discriminated outputs. **`search_text`** and **`search_regex`** use **PathGuard** and **ProcessRunner** (`runRipgrepJson`; `search_regex` rejects when the resolved backend is `grep` only). Remaining tools are stubs until wired.

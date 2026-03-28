@@ -77,7 +77,7 @@ export function registerSearchTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'Regular expression search',
       description:
-        'Regex search with ripgrep/PCRE2 when implemented (stub: empty matches).',
+        'Regex search via ripgrep `--engine default` (Rust regex, JSON output). Optional: root, path, globs, caseSensitive, includeHidden, maxResults (capped by server), multiline (`-U` + --multiline-dotall). Requires `rg`; fails structured if server backend is grep only.',
       inputSchema: searchRegexInputSchema,
       outputSchema: searchRegexOutputSchema,
       annotations: { readOnlyHint: true },
