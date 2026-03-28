@@ -64,6 +64,8 @@ export const countMatchesInputSchema = z.object({
   includeGlob: globList,
   excludeGlob: globList,
   caseSensitive: z.boolean().optional(),
+  /** Literal vs regex interpretation of `pattern` for the counter (regex requires rg when implemented). */
+  queryMode: z.enum(['text', 'regex']).optional().default('text'),
   groupByFile: z.boolean().optional().default(true),
 });
 

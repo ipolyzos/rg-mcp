@@ -81,7 +81,7 @@ Structured JSON via `structuredContent`. Logging stays on **stderr** only.
 
 Handlers are **stubs** (empty `matches`, zero counts) until ripgrep wiring lands; inputs are validated (relative paths; globs cannot be absolute or contain `..`).
 
-Each result includes `kind`, `backend` (`ripgrep` \| `grep`), `truncated`, `warnings`, and tool-specific fields per [docs/architecture.md](docs/architecture.md).
+Each **`structuredContent`** payload is **schema v1**: `tool`, `schemaVersion`, `backend` (`rg` \| `grep`), `queryMode`, `rootsSearched`, include/exclude patterns, `totalMatchCount`, `truncated`, `truncationReason`, `warnings`, `completedSuccessfully`, and tool-specific fields (`matches`, `perFile`, `byFile`, …). See [docs/architecture.md](docs/architecture.md).
 
 ## License
 

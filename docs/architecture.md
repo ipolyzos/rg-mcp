@@ -32,65 +32,82 @@ stdio MCP server: **read-only** search with an explicit filesystem allowlist, **
 
 ## 2. Shared result types (TypeScript)
 
-Discriminated by `kind` so clients and LLMs can branch predictably.
+Discriminated by `tool` (and mirrored in Zod `outputSchema`). Source of truth: `src/types.ts` + `src/tools/tool-outputs.ts`.
+
+- **`schemaVersion`:** currently `1`; bump only on breaking JSON shape changes.
+- **`backend`:** `rg` or `grep` (binary used for this call).
+- **`completedSuccessfully`:** `true` when the tool run finished without infrastructure errors. **`totalMatchCount === 0`** means no results—**not** an error. Use MCP `isError` / `execution_failed` for hard failures.
+- **`truncated` / `truncationReason`:** set when output or parsing was cut short (`output_byte_limit`, `match_limit`, `timeout`, `line_parse_limit`).
+- **`warnings`:** truncation, stderr summaries, grep fallback caveats, stub mode, etc.
 
 ```typescript
-type SearchBackend = 'ripgrep' | 'grep';
+type SearchBackendId = 'rg' | 'grep';
+type QueryMode = 'text' | 'regex';
 
-interface SearchMeta {
-  backend: SearchBackend;
+interface RgMcpResultCommon {
+  schemaVersion: 1;
+  backend: SearchBackendId;
+  queryMode: QueryMode;
+  rootsSearched: string[];
+  pattern: string;
+  includePatterns?: string[];
+  excludePatterns?: string[];
+  pathScope?: string;
+  totalMatchCount: number;
   truncated: boolean;
-  truncateReason?:
+  truncationReason?:
     | 'output_byte_limit'
     | 'match_limit'
     | 'timeout'
     | 'line_parse_limit';
   warnings: string[];
-  durationMs?: number;
+  completedSuccessfully: boolean;
 }
 
-interface MatchSnippet {
-  /** Normalized path (policy: e.g. absolute, stable separators). */
+interface MatchRecord {
   path: string;
   line: number;
-  /** 1-based UTF-8 code unit index when rg submatches provide it; omit for grep. */
   column?: number;
-  text: string;
+  matchText: string;
+  snippet: string;
 }
 
-interface SearchTextResult extends SearchMeta {
-  kind: 'search_text';
-  pattern: string;
-  matches: MatchSnippet[];
-}
-
-interface SearchRegexResult extends SearchMeta {
-  kind: 'search_regex';
-  pattern: string;
-  matches: MatchSnippet[];
-}
-
-interface FileCount {
+interface FileMatchAggregation {
   path: string;
-  count: number;
+  matchCount: number;
 }
 
-interface CountMatchesResult extends SearchMeta {
-  kind: 'count_matches';
-  pattern: string;
+interface SearchTextToolResult extends RgMcpResultCommon {
+  tool: 'search_text';
+  queryMode: 'text';
+  matches: MatchRecord[];
+  perFile?: FileMatchAggregation[];
+}
+
+interface SearchRegexToolResult extends RgMcpResultCommon {
+  tool: 'search_regex';
+  queryMode: 'regex';
+  matches: MatchRecord[];
+  perFile?: FileMatchAggregation[];
+}
+
+interface CountMatchesToolResult extends RgMcpResultCommon {
+  tool: 'count_matches';
+  queryMode: QueryMode;
   groupByFile: boolean;
-  byFile: FileCount[];
-  totalMatches: number;
+  byFile: FileMatchAggregation[];
 }
 
-interface SearchInFilesResult extends SearchMeta {
-  kind: 'search_in_files';
-  pattern: string;
+interface SearchInFilesToolResult extends RgMcpResultCommon {
+  tool: 'search_in_files';
+  queryMode: 'text';
   fileIncludeGlobs: string[];
-  pathFilter?: string;
-  matches: MatchSnippet[];
+  matches: MatchRecord[];
+  perFile?: FileMatchAggregation[];
 }
 ```
+
+Helpers: `src/lib/output.ts` (`buildCommonResult`, `searchMatchToRecord`, `aggregateMatchRecordsByPath`, parsers).
 
 ---
 
@@ -102,8 +119,8 @@ interface SearchInFilesResult extends SearchMeta {
 | `maxResults` | Hard cap on match rows (or count aggregation) per tool call. |
 | `maxOutputBytes` | Max bytes read from child stdout. |
 | `maxFileBytes` | Maps to ripgrep `--max-filesize`; bound for grep where possible. |
-| `maxSnippetLength` | Truncate line text in `MatchSnippet.text`. |
-| `processTimeoutMs` | Wall-clock limit; kill child, set `truncateReason: 'timeout'`. |
+| `maxSnippetLength` | Truncate line text in parsers → `MatchRecord.snippet` (and often `matchText`). |
+| `processTimeoutMs` | Wall-clock limit; kill child, set `truncationReason: 'timeout'`. |
 | `backend` | `rg` / `grep` / `auto` (prefer `rg` when present). |
 
 Invalid config → log to **stderr** and exit non-zero **before** stdio negotiation.
@@ -151,9 +168,9 @@ Handlers **must not** parse argv, spawn processes, or read files directly.
 
 ## 8. Max result limits (order of enforcement)
 
-1. **stdout byte cap** → stop reading; `truncated`, `truncateReason: 'output_byte_limit'`.
+1. **stdout byte cap** → stop reading; `truncated`, `truncationReason: 'output_byte_limit'`.
 2. **Match cap** while parsing **`rg --json`** stream (`type: match`): stop appending matches; optionally terminate child early (trade-off: speed vs deterministic partial stream).
-3. **Snippet length** → truncate `text` with explicit ellipsis; optional note in `warnings`.
+3. **Snippet length** → truncate `snippet` / `matchText` with explicit ellipsis; optional note in `warnings`.
 4. **count_matches:** cap `byFile` length or total counted rows with the same `truncated` semantics.
 
 Prefer **parser-side** global match limits; `rg --max-count` is per-file, not a global substitute.
@@ -166,7 +183,7 @@ Prefer **parser-side** global match limits; `rg --max-count` is per-file, not a 
 |------|------|
 | `search_text`, `search_regex`, `search_in_files` with `rg` | **`--json`** line-delimited records: stable `path`, `line_number`, `lines.text`, optional submatch offsets → `column`. |
 | `count_matches` with `rg` | Prefer **JSON**-derived stats or `--count-matches`-style data with a **defined** mapping; avoid ad hoc plaintext. |
-| **grep** fallback | Line-oriented `file:line:text` parsed into `MatchSnippet[]`; **never** return raw stream as the structured payload. |
+| **grep** fallback | Line-oriented `file:line:text` parsed into `SearchMatch` → `MatchRecord`; **never** return raw stream as the structured payload. |
 | Debugging | If JSON parse fails, surface a **short** diagnostic in `warnings`, not a dump of stdout. |
 
 ---
@@ -175,9 +192,9 @@ Prefer **parser-side** global match limits; `rg --max-count` is per-file, not a 
 
 - Primary payload: **`structuredContent`** matching the Zod schemas above; duplicate `content` text optional for older hosts.
 - **Determinism:** sort `matches` by `(path, line, column)` if the backend order is undefined; document if relying on `rg` order.
-- **Truncation:** always set `truncated` and `truncateReason` when results are incomplete.
+- **Truncation:** always set `truncated` and `truncationReason` when results are incomplete.
 - **Soft issues:** `warnings[]` (stderr snippets, fallback limitations)—keep short.
-- **Versioning:** optional `_schemaVersion` in `SearchMeta` only when breaking shapes ship.
+- **Versioning:** required `schemaVersion` on every payload (currently `1`).
 
 ---
 
@@ -195,4 +212,4 @@ Prefer **parser-side** global match limits; `rg --max-count` is per-file, not a 
 
 ## Current code note
 
-The server registers the four tools above with validated inputs and `kind`-tagged outputs. Handler bodies are **stubs** until **SearchService** wraps **PathGuard** and **ProcessRunner** (ripgrep `--json` / grep) behind each `execute*` entry point.
+The server registers the four tools above with validated inputs and `tool`-discriminated outputs. Handler bodies are **stubs** until **SearchService** wraps **PathGuard** and **ProcessRunner** (ripgrep `--json` / grep) behind each `execute*` entry point.
