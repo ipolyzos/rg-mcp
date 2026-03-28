@@ -40,10 +40,13 @@ jobs:
         run: npm ci
 
       - name: ESLint
-        run: npm run lint
+        run: npm run lint:ci
+
+      - name: Register tsc problem matcher
+        run: echo "::add-matcher::${GITHUB_WORKSPACE}/.github/matchers/tsc.json"
 
       - name: TypeScript build
-        run: npm run build
+        run: npx tsc -p tsconfig.build.json --pretty false
 
       - name: Tests
         run: npm run test:ci
