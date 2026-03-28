@@ -19,7 +19,9 @@
     "test": "vitest run",
     "test:unit": "vitest run --exclude \"**/*.integration.test.ts\"",
     "test:integration": "vitest run --config vitest.integration.config.ts",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "lint:ci": "eslint . -f gha",
+    "test:ci": "mkdir -p reports && vitest run --reporter=github-actions --reporter=junit --outputFile.junit=reports/junit.xml"
   },
   "engines": {
     "node": ">=20.11.0"
@@ -50,6 +52,7 @@
     "tsx": "^4.19.3",
     "typescript": "^5.8.2",
     "typescript-eslint": "^8.28.0",
-    "vitest": "^3.0.9"
+    "vitest": "^3.0.9",
+    "eslint-formatter-gha": "^2.0.1"
   }
 }
