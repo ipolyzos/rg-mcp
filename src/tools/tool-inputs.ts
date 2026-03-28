@@ -1,0 +1,95 @@
+import { z } from 'zod';
+
+const MAX_PATTERN = 2000;
+const MAX_GLOBS = 32;
+const MAX_GLOB_LEN = 256;
+
+function unsafeGlob(g: string): boolean {
+  if (g.includes('..')) return true;
+  if (g.startsWith('/') || g.startsWith('\\')) return true;
+  return false;
+}
+
+const globList = z
+  .array(z.string().min(1).max(MAX_GLOB_LEN))
+  .max(MAX_GLOBS)
+  .optional()
+  .superRefine((list, ctx) => {
+    if (!list) return;
+    for (const [i, g] of list.entries()) {
+      if (unsafeGlob(g)) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `glob at index ${String(i)} must be relative and must not contain ..`,
+          path: [i],
+        });
+      }
+    }
+  });
+
+const optionalRelativePath = z
+  .string()
+  .min(1)
+  .max(4096)
+  .optional()
+  .superRefine((p, ctx) => {
+    if (p === undefined) return;
+    if (p.startsWith('/') || p.includes('..')) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'path must be relative to a configured root and must not contain ..',
+      });
+    }
+  });
+
+export const searchTextInputSchema = z.object({
+  pattern: z.string().min(1).max(MAX_PATTERN),
+  path: optionalRelativePath,
+  includeGlob: globList,
+  excludeGlob: globList,
+  caseSensitive: z.boolean().optional(),
+});
+
+export const searchRegexInputSchema = z.object({
+  pattern: z.string().min(1).max(MAX_PATTERN),
+  path: optionalRelativePath,
+  includeGlob: globList,
+  excludeGlob: globList,
+  caseSensitive: z.boolean().optional(),
+});
+
+export const countMatchesInputSchema = z.object({
+  pattern: z.string().min(1).max(MAX_PATTERN),
+  path: optionalRelativePath,
+  includeGlob: globList,
+  excludeGlob: globList,
+  caseSensitive: z.boolean().optional(),
+  groupByFile: z.boolean().optional().default(true),
+});
+
+export const searchInFilesInputSchema = z.object({
+  pattern: z.string().min(1).max(MAX_PATTERN),
+  fileIncludeGlobs: z
+    .array(z.string().min(1).max(MAX_GLOB_LEN))
+    .min(1)
+    .max(MAX_GLOBS)
+    .superRefine((list, ctx) => {
+      for (const [i, g] of list.entries()) {
+        if (unsafeGlob(g)) {
+          ctx.addIssue({
+            code: 'custom',
+            message: `fileIncludeGlobs[${String(i)}] must be relative and must not contain ..`,
+            path: [i],
+          });
+        }
+      }
+    }),
+  pathFilter: optionalRelativePath,
+  excludeGlob: globList,
+  caseSensitive: z.boolean().optional(),
+});
+
+export type SearchTextInput = z.infer<typeof searchTextInputSchema>;
+export type SearchRegexInput = z.infer<typeof searchRegexInputSchema>;
+export type CountMatchesInput = z.infer<typeof countMatchesInputSchema>;
+export type SearchInFilesInput = z.infer<typeof searchInFilesInputSchema>;

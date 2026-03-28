@@ -5,7 +5,7 @@ stdio [Model Context Protocol](https://modelcontextprotocol.io) server for **rea
 - MCP traffic uses **stdout** only; logging uses **stderr**.
 - Search is limited to configured **root paths**; subprocesses use **`spawn` with argument arrays** (no shell).
 
-Design reference: [docs/architecture.md](docs/architecture.md) (target tool surface: `search_text`, `search_regex`, `count_matches`, `search_in_files`).
+Design reference: [docs/architecture.md](docs/architecture.md).
 
 ## Requirements
 
@@ -62,17 +62,20 @@ npm start
 
 Entry binary: `rg-mcp` (from `package.json` `"bin"` after install / `npm link`).
 
-## MCP tool
+## MCP tools (read-only)
 
-**`code_search`** (read-only)
+Structured JSON via `structuredContent`. Logging stays on **stderr** only.
 
-- `pattern` (string, required)
-- `path` (string, optional) — relative path under a configured root
-- `includeGlob` (string[], optional)
-- `caseSensitive` (boolean, optional)
-- `fixedStrings` (boolean, optional) — literal pattern (`-F`)
+| Tool | Role |
+|------|------|
+| `search_text` | Literal / fixed-string search |
+| `search_regex` | Regex search |
+| `count_matches` | Totals; optional `groupByFile` (default true) |
+| `search_in_files` | Literal search with `fileIncludeGlobs` and optional `pathFilter` |
 
-Structured result: `backend` (`rg`|`grep`), `matches`, `truncated`, optional `truncateReason` and `diagnostics`.
+Handlers are **stubs** (empty `matches`, zero counts) until ripgrep wiring lands; inputs are validated (relative paths; globs cannot be absolute or contain `..`).
+
+Each result includes `kind`, `backend` (`ripgrep` \| `grep`), `truncated`, `warnings`, and tool-specific fields per [docs/architecture.md](docs/architecture.md).
 
 ## License
 

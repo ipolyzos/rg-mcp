@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { resolveSearchBackend } from './lib/backend.js';
 import type { RgMcpConfig } from './types.js';
-import { registerSearchTool, resolveSearchBackend } from './tools/search.js';
+import { registerSearchTools } from './tools/register-tools.js';
 
 export async function createMcpServer(
   config: RgMcpConfig,
@@ -14,9 +15,9 @@ export async function createMcpServer(
     },
     {
       instructions:
-        'Read-only text search in configured filesystem roots using ripgrep (rg) or grep. Paths must stay within allowed roots.',
+        'Read-only search in allowed filesystem roots: search_text, search_regex, count_matches, search_in_files. Uses ripgrep when available; grep fallback possible.',
     },
   );
-  registerSearchTool(server, config, backend);
+  registerSearchTools(server, { config, backend });
   return server;
 }
