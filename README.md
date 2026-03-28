@@ -4,6 +4,7 @@ stdio [Model Context Protocol](https://modelcontextprotocol.io) server for **rea
 
 - MCP traffic uses **stdout** only; logging uses **stderr**.
 - Search is limited to configured **root paths**; subprocesses use **`spawn` with argument arrays** (no shell).
+- `src/lib/process.ts` exposes `runProcess`, `runRipgrepJson`, `runGrepSearch`, and analyzers that treat **ripgrep exit `1` as “no matches”**, not a process failure.
 
 Design reference: [docs/architecture.md](docs/architecture.md).
 
