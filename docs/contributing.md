@@ -45,9 +45,9 @@ npm run test:ci       # optional: matches CI test reporter + JUnit output
 npm run build
 ```
 
-If **`npm`** warns about **`Unknown env config "devdir"`** (common in some IDE environments), use **`sh scripts/npm.sh run lint`** (etc.) or unset **`npm_config_devdir`** — see README [Troubleshooting](../README.md#troubleshooting).
+If **`npm`** warns about **`Unknown env config "devdir"`** (common in some IDE environments), use **`sh scripts/npm.sh run lint`** (etc.) or unset **`npm_config_devdir`** — see [troubleshooting.md](troubleshooting.md).
 
-If you change **JSON shape** or **`schemaVersion`**, update [architecture.md](architecture.md), [client-contract.md](client-contract.md), and [README.md](../README.md), run **`npm run docs:schemas`** and commit [generated/tool-schemas.json](generated/tool-schemas.json) if it changes, and add an entry under **Unreleased** in [CHANGELOG.md](../CHANGELOG.md).
+If you change **JSON shape** or **`schemaVersion`**, update [architecture.md](architecture.md), [client-contract.md](client-contract.md), and user-facing docs ([README.md](../README.md), [user-guide.md](user-guide.md), [examples.md](examples.md) as needed), run **`npm run docs:schemas`** and commit [generated/tool-schemas.json](generated/tool-schemas.json) if it changes, and add an entry under **Unreleased** in [CHANGELOG.md](../CHANGELOG.md).
 
 ---
 

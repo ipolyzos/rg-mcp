@@ -140,7 +140,7 @@ interface SearchInFilesToolResult extends RgMcpResultCommon {
 | `processTimeoutMs` | Wall-clock limit; kill child, set `truncationReason: 'timeout'`. |
 | `backend` | `rg` / `grep` / `auto` (prefer `rg` when present). |
 
-**GNU grep probe:** If the resolved backend is `grep`, startup runs `grep --version` and requires a **GNU grep** identity; otherwise configuration fails fast. Tool results use `warnings` for fallback limits (see README capability matrix).
+**GNU grep probe:** If the resolved backend is `grep`, startup runs `grep --version` and requires a **GNU grep** identity; otherwise configuration fails fast. Tool results use `warnings` for fallback limits (see [limitations.md](limitations.md)).
 
 Invalid config → log to **stderr** and exit non-zero **before** stdio negotiation.
 
