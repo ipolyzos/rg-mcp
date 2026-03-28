@@ -22,16 +22,14 @@
     "test:ci": "mkdir -p reports && vitest run --reporter=github-actions --reporter=junit --outputFile.junit=reports/junit.xml",
     "test:unit": "vitest run --exclude \"**/*.integration.test.ts\"",
     "test:integration": "vitest run --config vitest.integration.config.ts",
-    "test:watch": "vitest",
-    "lint:ci": "eslint . -f gha",
-    "test:ci": "mkdir -p reports && vitest run --reporter=github-actions --reporter=junit --outputFile.junit=reports/junit.xml"
+    "test:watch": "vitest"
   },
   "engines": {
     "node": ">=20.11.0"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/null-box/rg-mcp.git"
+    "url": "git+https://github.com/ipolyzos/rg-mcp.git"
   },
   "keywords": [
     "mcp",
@@ -41,9 +39,9 @@
   "author": "Ioannis Polyzos",
   "license": "Apache-2.0",
   "bugs": {
-    "url": "https://github.com/null-box/rg-mcp/issues"
+    "url": "https://github.com/ipolyzos/rg-mcp/issues"
   },
-  "homepage": "https://github.com/null-box/rg-mcp#readme",
+  "homepage": "https://github.com/ipolyzos/rg-mcp#readme",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.28.0",
     "zod": "^4.3.6"
@@ -56,7 +54,6 @@
     "tsx": "^4.19.3",
     "typescript": "^5.8.2",
     "typescript-eslint": "^8.28.0",
-    "vitest": "^3.0.9",
-    "eslint-formatter-gha": "^2.0.1"
+    "vitest": "^3.0.9"
   }
 }
