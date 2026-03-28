@@ -1,59 +1,72 @@
 import { z } from 'zod';
 
-const publicBackend = z.enum(['ripgrep', 'grep']);
+const schemaVersion = z.literal(1);
 
-const matchSnippetSchema = z.object({
+const backendSchema = z.enum(['rg', 'grep']);
+
+const truncationReasonSchema = z.enum([
+  'output_byte_limit',
+  'match_limit',
+  'timeout',
+  'line_parse_limit',
+]);
+
+const matchRecordSchema = z.object({
   path: z.string(),
   line: z.number().int().nonnegative(),
   column: z.number().int().positive().optional(),
-  text: z.string(),
+  matchText: z.string(),
+  snippet: z.string(),
 });
 
-const metaSchema = z.object({
-  backend: publicBackend,
-  truncated: z.boolean(),
-  truncateReason: z
-    .enum(['output_byte_limit', 'match_limit', 'timeout', 'line_parse_limit'])
-    .optional(),
-  warnings: z.array(z.string()),
-  durationMs: z.number().nonnegative().optional(),
-});
-
-export const searchTextOutputSchema = z.object({
-  kind: z.literal('search_text'),
-  ...metaSchema.shape,
-  pattern: z.string(),
-  matches: z.array(matchSnippetSchema),
-});
-
-export const searchRegexOutputSchema = z.object({
-  kind: z.literal('search_regex'),
-  ...metaSchema.shape,
-  pattern: z.string(),
-  matches: z.array(matchSnippetSchema),
-});
-
-export const fileCountSchema = z.object({
+const fileAggregationSchema = z.object({
   path: z.string(),
-  count: z.number().int().nonnegative(),
+  matchCount: z.number().int().nonnegative(),
 });
 
-export const countMatchesOutputSchema = z.object({
-  kind: z.literal('count_matches'),
-  ...metaSchema.shape,
+/** Shared across all four tools (schema v1). */
+const rgMcpResultSharedSchema = z.object({
+  schemaVersion,
+  backend: backendSchema,
+  rootsSearched: z.array(z.string()),
   pattern: z.string(),
+  includePatterns: z.array(z.string()).optional(),
+  excludePatterns: z.array(z.string()).optional(),
+  pathScope: z.string().optional(),
+  totalMatchCount: z.number().int().nonnegative(),
+  truncated: z.boolean(),
+  truncationReason: truncationReasonSchema.optional(),
+  warnings: z.array(z.string()),
+  completedSuccessfully: z.boolean(),
+});
+
+export const searchTextOutputSchema = rgMcpResultSharedSchema.extend({
+  tool: z.literal('search_text'),
+  queryMode: z.literal('text'),
+  matches: z.array(matchRecordSchema),
+  perFile: z.array(fileAggregationSchema).optional(),
+});
+
+export const searchRegexOutputSchema = rgMcpResultSharedSchema.extend({
+  tool: z.literal('search_regex'),
+  queryMode: z.literal('regex'),
+  matches: z.array(matchRecordSchema),
+  perFile: z.array(fileAggregationSchema).optional(),
+});
+
+export const countMatchesOutputSchema = rgMcpResultSharedSchema.extend({
+  tool: z.literal('count_matches'),
+  queryMode: z.enum(['text', 'regex']),
   groupByFile: z.boolean(),
-  byFile: z.array(fileCountSchema),
-  totalMatches: z.number().int().nonnegative(),
+  byFile: z.array(fileAggregationSchema),
 });
 
-export const searchInFilesOutputSchema = z.object({
-  kind: z.literal('search_in_files'),
-  ...metaSchema.shape,
-  pattern: z.string(),
+export const searchInFilesOutputSchema = rgMcpResultSharedSchema.extend({
+  tool: z.literal('search_in_files'),
+  queryMode: z.literal('text'),
   fileIncludeGlobs: z.array(z.string()),
-  pathFilter: z.string().optional(),
-  matches: z.array(matchSnippetSchema),
+  matches: z.array(matchRecordSchema),
+  perFile: z.array(fileAggregationSchema).optional(),
 });
 
 export type SearchTextOutput = z.infer<typeof searchTextOutputSchema>;

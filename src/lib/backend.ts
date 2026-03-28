@@ -21,7 +21,3 @@ export async function resolveSearchBackend(
   if (await commandAvailable('grep')) return 'grep';
   throw new ConfigError('auto backend needs ripgrep (rg) or grep on PATH');
 }
-
-export function toPublicBackend(backend: ResolvedSearchBackend): 'ripgrep' | 'grep' {
-  return backend === 'rg' ? 'ripgrep' : 'grep';
-}
