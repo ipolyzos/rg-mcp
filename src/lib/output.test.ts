@@ -51,7 +51,11 @@ describe('parseRipgrepJsonStream', () => {
 
 describe('parseGrepOutput', () => {
   it('parses path:line:text', () => {
-    const { matches, hitResultCap } = parseGrepOutput('/x/y:9:needle here', 5, 80);
+    const { matches, hitResultCap, skippedOversizedLines } = parseGrepOutput(
+      '/x/y:9:needle here',
+      5,
+      80,
+    );
     expect(hitResultCap).toBe(false);
     expect(matches[0]).toEqual({
       path: '/x/y',
@@ -59,5 +63,6 @@ describe('parseGrepOutput', () => {
       text: 'needle here',
       matchText: 'needle here',
     });
+    expect(skippedOversizedLines).toBe(0);
   });
 });
