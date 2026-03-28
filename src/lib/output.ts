@@ -5,7 +5,6 @@ import {
   type MatchRecord,
   type RgMcpResultCommon,
   type SearchInFilesToolResult,
-  type SearchRegexToolResult,
   type SearchMatch,
   type SearchTextToolResult,
   type ToolContext,
@@ -14,7 +13,6 @@ import {
 import type {
   CountMatchesInput,
   SearchInFilesInput,
-  SearchRegexInput,
   SearchTextInput,
 } from '../tools/tool-inputs.js';
 
@@ -116,24 +114,6 @@ export function createStubSearchTextResult(
     completedSuccessfully: true,
   });
   return { ...common, tool: 'search_text', queryMode: 'text', matches: [] };
-}
-
-export function createStubSearchRegexResult(
-  ctx: ToolContext,
-  input: SearchRegexInput,
-): SearchRegexToolResult {
-  const common = buildCommonResult(ctx, {
-    queryMode: 'regex',
-    pattern: input.pattern,
-    includePatterns: input.includeGlob,
-    excludePatterns: input.excludeGlob,
-    pathScope: input.path,
-    totalMatchCount: 0,
-    truncated: false,
-    warnings: [STUB_WARNING],
-    completedSuccessfully: true,
-  });
-  return { ...common, tool: 'search_regex', queryMode: 'regex', matches: [] };
 }
 
 export function createStubCountMatchesResult(
