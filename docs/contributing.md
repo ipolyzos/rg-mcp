@@ -31,7 +31,7 @@ Layering and security boundaries are described in [architecture.md](architecture
 
 - **Unit / fast:** `npm run test:unit` — skips `*.integration.test.ts`.
 - **Integration:** `npm test` or `npm run test:integration` — many cases require `rg` on `PATH`; some tests skip when ripgrep is missing.
-- **CI / JUnit:** `npm run test:ci` — same as a full test run plus `reports/junit.xml` (ignored by git). GitHub Actions on `main` and PRs runs lint, build, and this script; the workflow uploads the XML as an artifact and publishes a **Checks** entry so failures are visible on the commit.
+- **CI / JUnit:** `npm run test:ci` — same as a full test run plus `reports/junit.xml` (ignored by git). **GitHub Actions** runs on **every branch** (push and pull request): `lint:ci` (ESLint annotations), TypeScript build with problem matchers, then this script on **Node 20.x and 22.x**. Each matrix job uploads JUnit and publishes a **Checks** entry. Locally use `npm run lint` unless you need the GitHub-focused ESLint formatter (`lint:ci`).
 
 ---
 
@@ -48,3 +48,9 @@ npm run build
 If **`npm`** warns about **`Unknown env config "devdir"`** (common in some IDE environments), use **`sh scripts/npm.sh run lint`** (etc.) or unset **`npm_config_devdir`** — see README [Troubleshooting](../README.md#troubleshooting).
 
 If you change **JSON shape** or **`schemaVersion`**, update [architecture.md](architecture.md), [client-contract.md](client-contract.md), and [README.md](../README.md), run **`npm run docs:schemas`** and commit [generated/tool-schemas.json](generated/tool-schemas.json) if it changes, and add an entry under **Unreleased** in [CHANGELOG.md](../CHANGELOG.md).
+
+---
+
+## Branch protection (maintainers)
+
+To block merges when CI is red, in the GitHub repo: **Settings → Branches → Branch protection rule** for `main` (or your default branch). Enable **Require status checks to pass before merging** and select the **`Build and test (Node 20.x)`** and **`Build and test (Node 22.x)`** checks (names must match the workflow job labels). Optionally require the markdown link check when docs change. First push after adding a matrix may require “load” or one green run before checks appear in the pick list.
