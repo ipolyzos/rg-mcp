@@ -1,4 +1,4 @@
-# Contributing to rg-mcp
+# Contributing to text-search-mcp
 
 Layering and security boundaries are described in [architecture.md](architecture.md). Use this page as a **code map** when changing behavior.
 

@@ -1,4 +1,4 @@
-# rg-mcp documentation
+# text-search-mcp documentation
 
 Index of project docs. **Quick start:** [README.md](../README.md) (install + MCP stdio snippet).
 

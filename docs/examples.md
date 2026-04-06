@@ -130,7 +130,7 @@ Successful tools return **`structuredContent`** (and duplicate JSON in `content`
   "error": "path_error",
   "code": "path_outside_roots",
   "message": "Path is not under any configured allowed root...",
-  "hint": "The path or explicit root must resolve under RG_MCP_ALLOWED_ROOTS (same canonical paths as server config)."
+  "hint": "The path or explicit root must resolve under TEXT_SEARCH_MCP_ALLOWED_ROOTS (legacy RG_MCP_ALLOWED_ROOTS; same canonical paths as server config)."
 }
 ```
 
@@ -146,14 +146,14 @@ src/auth.ts:88:    if (!token) throw new Error('missing');
 
 You still need to split on `:` (breaking when the line or path contains `:`), infer exit semantics, cap output yourself, and you lose column positions unless you switch formats.
 
-**rg-mcp `structuredContent`** — one object with typed `matches[]`, optional **`column`** (from `--json` submatches), **`truncated`** / **`truncationReason`**, **`warnings`** for grep fallback or parse bounds, and **`completedSuccessfully`** so **“exit 1 = no matches”** is not confused with infrastructure failure.
+**text-search-mcp `structuredContent`** — one object with typed `matches[]`, optional **`column`** (from `--json` submatches), **`truncated`** / **`truncationReason`**, **`warnings`** for grep fallback or parse bounds, and **`completedSuccessfully`** so **“exit 1 = no matches”** is not confused with infrastructure failure.
 
 Same search, conceptually:
 
-| Concern | Raw `rg` | rg-mcp |
+| Concern | Raw `rg` | text-search-mcp |
 |---------|----------|--------|
 | Path safety | Up to caller | Enforced roots + validation |
-| Output cap | Manual | `maxResults` + `RG_MCP_MAX_OUTPUT_BYTES` |
+| Output cap | Manual | `maxResults` + `TEXT_SEARCH_MCP_MAX_OUTPUT_BYTES` (legacy `RG_MCP_MAX_OUTPUT_BYTES`) |
 | Columns | Requires `--json` parsing | Included when `backend` is `rg` |
 | No matches vs error | Remember exit `1` vs `2+` | `totalMatchCount === 0` + `completedSuccessfully` |
 | Agent parsing | Regex over lines | JSON schema v1 |

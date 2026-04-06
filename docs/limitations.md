@@ -17,7 +17,7 @@ User-facing caveats, **ripgrep vs GNU grep** behavior, and informal roadmap item
 
 ## Fallback: ripgrep vs GNU grep
 
-When `RG_MCP_BACKEND=auto` and `rg` is missing, the server selects **GNU grep** and verifies it at startup. Non-GNU `grep` causes **configuration failure**.
+When `TEXT_SEARCH_MCP_BACKEND=auto` (legacy `RG_MCP_BACKEND`) and `rg` is missing, the server selects **GNU grep** and verifies it at startup. Non-GNU `grep` causes **configuration failure**.
 
 | Capability | ripgrep | GNU grep fallback |
 |------------|---------|-------------------|

@@ -1,10 +1,10 @@
-# Releasing rg-mcp
+# Releasing text-search-mcp
 
 ## Preconditions
 
 - Default branch green: **`npm run lint`**, **`npm test`**, **`npm run build`**.
 - [CHANGELOG.md](../CHANGELOG.md) updated: move items from **Unreleased** under a dated version heading.
-- If **JSON shape** or MCP error payloads change, update [client-contract.md](client-contract.md) and bump **`RG_MCP_RESULT_SCHEMA_VERSION`** in [`src/types.ts`](../src/types.ts) (major consumer-facing change).
+- If **JSON shape** or MCP error payloads change, update [client-contract.md](client-contract.md) and bump **`TEXT_SEARCH_MCP_RESULT_SCHEMA_VERSION`** in [`src/types.ts`](../src/types.ts) (major consumer-facing change).
 
 ## Version bump
 

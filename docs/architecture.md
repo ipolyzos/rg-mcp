@@ -1,4 +1,4 @@
-# rg-mcp architecture
+# text-search-mcp architecture
 
 stdio MCP server: **read-only** search with an explicit filesystem allowlist, **structured JSON** tool results, and **no shell** around ripgrep/grep.
 
@@ -49,7 +49,7 @@ Discriminated by `tool` (and mirrored in Zod `outputSchema`). Source of truth: `
 type SearchBackendId = 'rg' | 'grep';
 type QueryMode = 'text' | 'regex';
 
-interface RgMcpResultCommon {
+interface TextSearchMcpResultCommon {
   schemaVersion: 1;
   backend: SearchBackendId;
   queryMode: QueryMode;
@@ -82,21 +82,21 @@ interface FileMatchAggregation {
   matchCount: number;
 }
 
-interface SearchTextToolResult extends RgMcpResultCommon {
+interface SearchTextToolResult extends TextSearchMcpResultCommon {
   tool: 'search_text';
   queryMode: 'text';
   matches: MatchRecord[];
   perFile?: FileMatchAggregation[];
 }
 
-interface SearchRegexToolResult extends RgMcpResultCommon {
+interface SearchRegexToolResult extends TextSearchMcpResultCommon {
   tool: 'search_regex';
   queryMode: 'regex';
   matches: MatchRecord[];
   perFile?: FileMatchAggregation[];
 }
 
-interface CountMatchesToolResult extends RgMcpResultCommon {
+interface CountMatchesToolResult extends TextSearchMcpResultCommon {
   tool: 'count_matches';
   queryMode: QueryMode;
   groupByFile: boolean;
@@ -104,7 +104,7 @@ interface CountMatchesToolResult extends RgMcpResultCommon {
   byFile: FileMatchAggregation[];
 }
 
-interface SearchInFilesToolResult extends RgMcpResultCommon {
+interface SearchInFilesToolResult extends TextSearchMcpResultCommon {
   tool: 'search_in_files';
   queryMode: QueryMode;
   fileIncludeGlobs: string[];
