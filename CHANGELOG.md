@@ -9,6 +9,8 @@ explicitly.
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-04-06
+
 ### Changed
 
 - **GitHub repository** renamed to **[ipolyzos/text-search-mcp](https://github.com/ipolyzos/text-search-mcp)**; `package.json` repository URLs, SECURITY, issue templates, and markdown link-check config updated (`ipolyzos/rg-mcp` redirects but links now target the canonical URL).
