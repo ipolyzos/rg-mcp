@@ -13,7 +13,7 @@ const hasRg = await isRipgrepAvailable();
 
 describe.skipIf(!hasRg)('truncation / maxResults', () => {
   it('sets hitResultCap when maxResults is reached', async () => {
-    const tmp = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-trunc-'));
+    const tmp = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-trunc-'));
     const root = await realpath(tmp);
     await writeFile(path.join(root, 'many.txt'), ['REP_LINE', 'REP_LINE', 'REP_LINE'].join('\n'), 'utf8');
     const ctx = makeToolContext(root, 'rg', { maxResults: 100 });

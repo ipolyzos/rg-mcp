@@ -25,7 +25,7 @@ function baseCtx(root: string): ToolContext {
 
 describe.skipIf(!hasRg)('runSearchInFiles (ripgrep)', () => {
   it('respects fileIncludeGlobs and ignores non-matching paths', async () => {
-    const tmp = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-sif-'));
+    const tmp = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-sif-'));
     const root = await realpath(path.resolve(tmp));
     await mkdir(path.join(root, 'src'), { recursive: true });
     await writeFile(path.join(root, 'src', 'app.ts'), 'uniqueSifToken\n', 'utf8');
@@ -42,7 +42,7 @@ describe.skipIf(!hasRg)('runSearchInFiles (ripgrep)', () => {
   });
 
   it('explicitFiles limits search to listed files', async () => {
-    const tmp = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-sifex-'));
+    const tmp = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-sifex-'));
     const root = await realpath(path.resolve(tmp));
     await writeFile(path.join(root, 'a.txt'), 'onlyHere\n', 'utf8');
     await writeFile(path.join(root, 'b.txt'), 'onlyHere\n', 'utf8');
@@ -60,7 +60,7 @@ describe.skipIf(!hasRg)('runSearchInFiles (ripgrep)', () => {
   });
 
   it('extensions merge into include globs', async () => {
-    const tmp = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-sifext-'));
+    const tmp = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-sifext-'));
     const root = await realpath(path.resolve(tmp));
     await writeFile(path.join(root, 'x.py'), 'extTok\n', 'utf8');
     await writeFile(path.join(root, 'x.txt'), 'extTok\n', 'utf8');

@@ -7,7 +7,7 @@ import { runSearchText } from './literal-search.js';
 
 describe('runSearchText (GNU grep constraints)', () => {
   it('rejects includeHidden when backend is grep', async () => {
-    const root = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-gsh-'));
+    const root = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-gsh-'));
     const ctx: ToolContext = {
       config: {
         roots: [path.resolve(root)],
