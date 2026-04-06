@@ -12,7 +12,7 @@ import { makeToolContext } from '../helpers/context.js';
 
 describe('backend fallback behavior', () => {
   it('rejects includeHidden when backend is grep', async () => {
-    const root = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-bf-g-'));
+    const root = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-bf-g-'));
     await mkdir(path.join(root, 's'), { recursive: true });
     const ctx = makeToolContext(path.resolve(root), 'grep', undefined, {
       isGnuGrep: true,
@@ -24,7 +24,7 @@ describe('backend fallback behavior', () => {
   });
 
   it('rejects search_regex on grep backend', async () => {
-    const root = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-bf-rx-'));
+    const root = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-bf-rx-'));
     await mkdir(path.join(root, 's'), { recursive: true });
     const ctx = makeToolContext(path.resolve(root), 'grep', undefined, {
       isGnuGrep: true,

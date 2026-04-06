@@ -25,7 +25,7 @@ function baseCtx(root: string): ToolContext {
 
 describe.skipIf(!hasRg)('runCountMatches (ripgrep)', () => {
   it('totals-only mode uses --stats without listing each file', async () => {
-    const tmp = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-cnt-'));
+    const tmp = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-cnt-'));
     const root = await realpath(path.resolve(tmp));
     await writeFile(path.join(root, 'a.txt'), 'x x\n', 'utf8');
     await writeFile(path.join(root, 'b.txt'), 'x\n', 'utf8');
@@ -43,7 +43,7 @@ describe.skipIf(!hasRg)('runCountMatches (ripgrep)', () => {
   });
 
   it('grouped mode returns per-file match counts', async () => {
-    const tmp = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-cntg-'));
+    const tmp = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-cntg-'));
     const root = await realpath(path.resolve(tmp));
     await writeFile(path.join(root, 'a.txt'), 'x x\n', 'utf8');
     const ctx = baseCtx(root);
@@ -58,7 +58,7 @@ describe.skipIf(!hasRg)('runCountMatches (ripgrep)', () => {
   });
 
   it('regex mode counts matches not lines', async () => {
-    const tmp = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-cntr-'));
+    const tmp = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-cntr-'));
     const root = await realpath(path.resolve(tmp));
     await writeFile(path.join(root, 'r.txt'), 'aba aba\n', 'utf8');
     const ctx = baseCtx(root);
