@@ -17,9 +17,9 @@ export function logInfo(message: string, context?: Record<string, unknown>): voi
       suffix = ' [context omitted: not JSON-serializable]';
     }
   }
-  console.error(`[rg-mcp] ${message}${suffix}`);
+  console.error(`[text-search-mcp] ${message}${suffix}`);
 }
 
 export function logError(message: string, err: unknown): void {
-  console.error(`[rg-mcp] ERROR ${message}:`, formatUnknown(err));
+  console.error(`[text-search-mcp] ERROR ${message}:`, formatUnknown(err));
 }

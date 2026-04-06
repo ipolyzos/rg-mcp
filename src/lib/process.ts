@@ -1,5 +1,5 @@
 /**
- * Process execution layer for rg-mcp.
+ * Process execution layer for text-search-mcp.
  *
  * Security model:
  * - Use `child_process.spawn` only — **never** `exec` / `execFile` with a shell string.

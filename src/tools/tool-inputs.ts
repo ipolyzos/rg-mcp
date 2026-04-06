@@ -38,13 +38,13 @@ const optionalRelativePath = z
     }
   });
 
-/** Optional cap per request; cannot exceed server `RG_MCP_MAX_RESULTS` (applied in handler). */
+/** Optional cap per request; cannot exceed server `TEXT_SEARCH_MCP_MAX_RESULTS` (applied in handler). */
 const optionalMaxResults = z.number().int().positive().max(500_000).optional();
 
 export const searchTextInputSchema = z.object({
   pattern: z.string().min(1).max(MAX_PATTERN),
   /**
-   * Scope to one configured allowed root (canonical path as in `RG_MCP_ALLOWED_ROOTS`).
+   * Scope to one configured allowed root (canonical path as in `TEXT_SEARCH_MCP_ALLOWED_ROOTS`).
    * Omit to search all configured roots.
    */
   root: z.string().min(1).max(4096).optional(),

@@ -8,7 +8,7 @@ const PATH_ERROR_HINTS: Record<PathErrorCode, string> = {
   path_traversal:
     'Remove ".." segments from path parameters; each scope must stay within the server allowlist.',
   path_outside_roots:
-    'The path or explicit root must resolve under RG_MCP_ALLOWED_ROOTS (same canonical paths as server config).',
+    'The path or explicit root must resolve under TEXT_SEARCH_MCP_ALLOWED_ROOTS (legacy RG_MCP_ALLOWED_ROOTS; same canonical paths as server config).',
   path_not_file:
     'For explicitFiles, each entry must exist and be a regular file under an allowed root.',
 };

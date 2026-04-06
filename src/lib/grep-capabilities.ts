@@ -46,7 +46,7 @@ export async function assertGnuGrepWhenUsingGrepBackend(
   const caps = await detectGrepCapabilities();
   if (!caps.isGnuGrep) {
     throw new ConfigError(
-      'GNU grep is required when RG_MCP_BACKEND resolves to grep (ripgrep unavailable). The grep on PATH does not report as GNU grep. Install GNU grep (e.g. the `grep` package on Linux, or `brew install grep` and ensure it is first on PATH), or install ripgrep and use RG_MCP_BACKEND=auto or rg.',
+      'GNU grep is required when TEXT_SEARCH_MCP_BACKEND resolves to grep (ripgrep unavailable; legacy RG_MCP_BACKEND). The grep on PATH does not report as GNU grep. Install GNU grep (e.g. the `grep` package on Linux, or `brew install grep` and ensure it is first on PATH), or install ripgrep and use TEXT_SEARCH_MCP_BACKEND=auto or rg.',
     );
   }
   return caps;

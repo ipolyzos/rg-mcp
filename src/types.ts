@@ -15,9 +15,9 @@ export type TruncationReason =
   | 'line_parse_limit';
 
 /** Bump only when breaking JSON shape for clients. */
-export const RG_MCP_RESULT_SCHEMA_VERSION = 1 as const;
+export const TEXT_SEARCH_MCP_RESULT_SCHEMA_VERSION = 1 as const;
 
-export interface RgMcpConfig {
+export interface TextSearchMcpConfig {
   roots: string[];
   maxResults: number;
   maxFileBytes: number;
@@ -62,8 +62,8 @@ export interface FileMatchAggregation {
  * `completedSuccessfully === true` means no infrastructure/tool error; callers
  * should use `totalMatchCount === 0` for “no results”, not an error flag.
  */
-export interface RgMcpResultCommon {
-  schemaVersion: typeof RG_MCP_RESULT_SCHEMA_VERSION;
+export interface TextSearchMcpResultCommon {
+  schemaVersion: typeof TEXT_SEARCH_MCP_RESULT_SCHEMA_VERSION;
   backend: SearchBackendId;
   queryMode: QueryMode;
   /** Configured allowed roots (canonical paths) that were in scope for this call. */
@@ -81,21 +81,21 @@ export interface RgMcpResultCommon {
   completedSuccessfully: boolean;
 }
 
-export interface SearchTextToolResult extends RgMcpResultCommon {
+export interface SearchTextToolResult extends TextSearchMcpResultCommon {
   tool: 'search_text';
   queryMode: 'text';
   matches: MatchRecord[];
   perFile?: FileMatchAggregation[];
 }
 
-export interface SearchRegexToolResult extends RgMcpResultCommon {
+export interface SearchRegexToolResult extends TextSearchMcpResultCommon {
   tool: 'search_regex';
   queryMode: 'regex';
   matches: MatchRecord[];
   perFile?: FileMatchAggregation[];
 }
 
-export interface CountMatchesToolResult extends RgMcpResultCommon {
+export interface CountMatchesToolResult extends TextSearchMcpResultCommon {
   tool: 'count_matches';
   groupByFile: boolean;
   /** Distinct paths with at least one match (from ripgrep stats or aggregation). */
@@ -103,7 +103,7 @@ export interface CountMatchesToolResult extends RgMcpResultCommon {
   byFile: FileMatchAggregation[];
 }
 
-export interface SearchInFilesToolResult extends RgMcpResultCommon {
+export interface SearchInFilesToolResult extends TextSearchMcpResultCommon {
   tool: 'search_in_files';
   queryMode: 'text' | 'regex';
   fileIncludeGlobs: string[];
@@ -111,7 +111,7 @@ export interface SearchInFilesToolResult extends RgMcpResultCommon {
   perFile?: FileMatchAggregation[];
 }
 
-export type RgMcpToolResult =
+export type TextSearchMcpToolResult =
   | SearchTextToolResult
   | SearchRegexToolResult
   | CountMatchesToolResult
@@ -125,7 +125,7 @@ export interface GrepBackendCapabilities {
 
 /** Passed into tool handlers once the server has resolved config and backend. */
 export interface ToolContext {
-  readonly config: RgMcpConfig;
+  readonly config: TextSearchMcpConfig;
   readonly backend: ResolvedSearchBackend;
   /** Set when `backend === 'grep'` after GNU grep verification. */
   readonly grepCapabilities?: GrepBackendCapabilities | undefined;
