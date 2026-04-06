@@ -1,11 +1,11 @@
 {
-  "name": "rg-mcp",
+  "name": "text-search-mcp",
   "version": "0.1.2",
   "description": "stdio MCP server for read-only ripgrep-backed code search",
   "type": "module",
   "main": "dist/index.js",
   "bin": {
-    "rg-mcp": "dist/index.js"
+    "text-search-mcp": "dist/index.js"
   },
   "files": [
     "dist"
