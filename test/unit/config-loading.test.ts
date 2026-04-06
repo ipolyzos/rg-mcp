@@ -24,17 +24,18 @@ describe('loadConfig', () => {
     process.env = { ...snapshot };
   });
 
-  it('rejects invalid RG_MCP_BACKEND', async () => {
-    const root = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-cfg-be-'));
+  it('rejects invalid TEXT_SEARCH_MCP_BACKEND', async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-cfg-be-'));
     await mkdir(root, { recursive: true });
+    delete process.env.TEXT_SEARCH_MCP_CONFIG;
     delete process.env.RG_MCP_CONFIG;
-    process.env.RG_MCP_ALLOWED_ROOTS = root;
-    process.env.RG_MCP_BACKEND = 'fish';
+    process.env.TEXT_SEARCH_MCP_ALLOWED_ROOTS = root;
+    process.env.TEXT_SEARCH_MCP_BACKEND = 'fish';
     await expect(loadConfig()).rejects.toBeInstanceOf(ConfigError);
   });
 
   it('loads backend from JSON when env unset', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-cfg-json-'));
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-cfg-json-'));
     const repo = path.join(dir, 'repo');
     await mkdir(repo, { recursive: true });
     const cfgPath = path.join(dir, 'cfg.json');
@@ -43,7 +44,9 @@ describe('loadConfig', () => {
       JSON.stringify({ allowedRoots: [repo], backend: 'auto' }),
       'utf8',
     );
-    process.env.RG_MCP_CONFIG = cfgPath;
+    process.env.TEXT_SEARCH_MCP_CONFIG = cfgPath;
+    delete process.env.TEXT_SEARCH_MCP_ALLOWED_ROOTS;
+    delete process.env.TEXT_SEARCH_MCP_ROOTS;
     delete process.env.RG_MCP_ALLOWED_ROOTS;
     delete process.env.RG_MCP_ROOTS;
     const c = await loadConfig();
