@@ -1,6 +1,6 @@
 name: CI
 
-# Lint + compile in build job; tests + JUnit in test job (same Node matrix).
+# text-search-mcp — lint + compile in build job; tests + JUnit in test job (same Node matrix).
 on:
   workflow_dispatch:
   push:
