@@ -1,9 +1,9 @@
 import { ConfigError } from './config.js';
 import { commandAvailable } from './process.js';
-import type { RgMcpConfig, ResolvedSearchBackend } from '../types.js';
+import type { TextSearchMcpConfig, ResolvedSearchBackend } from '../types.js';
 
 export async function resolveSearchBackend(
-  preference: RgMcpConfig['backend'],
+  preference: TextSearchMcpConfig['backend'],
 ): Promise<ResolvedSearchBackend> {
   if (preference === 'rg') {
     if (!(await commandAvailable('rg'))) {

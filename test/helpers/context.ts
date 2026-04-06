@@ -1,11 +1,11 @@
 import type {
   GrepBackendCapabilities,
-  RgMcpConfig,
+  TextSearchMcpConfig,
   ResolvedSearchBackend,
   ToolContext,
 } from '../../src/types.js';
 
-export function makeTestConfig(roots: string[], overrides?: Partial<RgMcpConfig>): RgMcpConfig {
+export function makeTestConfig(roots: string[], overrides?: Partial<TextSearchMcpConfig>): TextSearchMcpConfig {
   return {
     roots,
     maxResults: overrides?.maxResults ?? 200,
@@ -20,7 +20,7 @@ export function makeTestConfig(roots: string[], overrides?: Partial<RgMcpConfig>
 export function makeToolContext(
   root: string,
   backend: ResolvedSearchBackend,
-  configOverrides?: Partial<RgMcpConfig>,
+  configOverrides?: Partial<TextSearchMcpConfig>,
   grepCapabilities?: GrepBackendCapabilities,
 ): ToolContext {
   return {

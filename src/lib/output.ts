@@ -1,8 +1,8 @@
 import {
-  RG_MCP_RESULT_SCHEMA_VERSION,
+  TEXT_SEARCH_MCP_RESULT_SCHEMA_VERSION,
   type FileMatchAggregation,
   type MatchRecord,
-  type RgMcpResultCommon,
+  type TextSearchMcpResultCommon,
   type SearchMatch,
   type SearchTextToolResult,
   type ToolContext,
@@ -64,7 +64,7 @@ export function totalMatchCountFromByFile(rows: readonly FileMatchAggregation[])
 export function buildCommonResult(
   ctx: ToolContext,
   fields: {
-    readonly queryMode: RgMcpResultCommon['queryMode'];
+    readonly queryMode: TextSearchMcpResultCommon['queryMode'];
     readonly pattern: string;
     readonly includePatterns?: string[] | undefined;
     readonly excludePatterns?: string[] | undefined;
@@ -75,9 +75,9 @@ export function buildCommonResult(
     readonly warnings: readonly string[];
     readonly completedSuccessfully: boolean;
   },
-): RgMcpResultCommon {
+): TextSearchMcpResultCommon {
   return {
-    schemaVersion: RG_MCP_RESULT_SCHEMA_VERSION,
+    schemaVersion: TEXT_SEARCH_MCP_RESULT_SCHEMA_VERSION,
     backend: ctx.backend,
     queryMode: fields.queryMode,
     rootsSearched: [...ctx.config.roots],
@@ -178,10 +178,11 @@ export function summarizeProcessDiagnostics(result: {
   stderrTruncated: boolean;
 }): string[] {
   const d: string[] = [];
-  if (result.timedOut) d.push('Search subprocess timed out (RG_MCP_PROCESS_TIMEOUT_MS).');
+  if (result.timedOut)
+    d.push('Search subprocess timed out (TEXT_SEARCH_MCP_PROCESS_TIMEOUT_MS / legacy RG_MCP_PROCESS_TIMEOUT_MS).');
   if (result.stdoutTruncated) {
     d.push(
-      'Stdout was truncated at RG_MCP_MAX_OUTPUT_BYTES; results may be incomplete (truncationReason may be output_byte_limit).',
+      'Stdout was truncated at TEXT_SEARCH_MCP_MAX_OUTPUT_BYTES (legacy RG_MCP_MAX_OUTPUT_BYTES); results may be incomplete (truncationReason may be output_byte_limit).',
     );
   }
   if (result.stderrTruncated) {

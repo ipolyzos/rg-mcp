@@ -1,7 +1,7 @@
 import { readFile, realpath, stat } from 'node:fs/promises';
 import * as path from 'node:path';
 import { z } from 'zod';
-import type { RgMcpConfig, SearchBackendPreference } from '../types.js';
+import type { TextSearchMcpConfig, SearchBackendPreference } from '../types.js';
 
 export class ConfigError extends Error {
   declare readonly name: 'ConfigError';
@@ -116,7 +116,7 @@ export async function normalizeAllowedRoots(paths: readonly string[]): Promise<s
   return canonical;
 }
 
-async function readConfigFile(filePath: string): Promise<Partial<RgMcpConfig>> {
+async function readConfigFile(filePath: string): Promise<Partial<TextSearchMcpConfig>> {
   let rawText: string;
   try {
     rawText = await readFile(filePath, 'utf8');
@@ -143,7 +143,7 @@ async function readConfigFile(filePath: string): Promise<Partial<RgMcpConfig>> {
   }
   const maxFile =
     f.data.maxFileBytes ?? f.data.maxFileSize ?? undefined;
-  const partial: Partial<RgMcpConfig> = {
+  const partial: Partial<TextSearchMcpConfig> = {
     roots: rootList.map((r) => path.resolve(r)),
   };
   if (f.data.maxResults !== undefined) partial.maxResults = f.data.maxResults;
@@ -155,11 +155,11 @@ async function readConfigFile(filePath: string): Promise<Partial<RgMcpConfig>> {
   return partial;
 }
 
-export async function loadConfig(): Promise<RgMcpConfig> {
+export async function loadConfig(): Promise<TextSearchMcpConfig> {
   const filePath = firstNonEmptyEnv(['TEXT_SEARCH_MCP_CONFIG', 'RG_MCP_CONFIG']);
   const fromFile =
     filePath === undefined
-      ? ({} satisfies Partial<RgMcpConfig>)
+      ? ({} satisfies Partial<TextSearchMcpConfig>)
       : await readConfigFile(path.resolve(filePath));
 
   const envList =
@@ -220,7 +220,7 @@ export async function loadConfig(): Promise<RgMcpConfig> {
     ? backendParsed.data
     : (fromFile.backend ?? defaults.backend);
 
-  const merged: RgMcpConfig = {
+  const merged: TextSearchMcpConfig = {
     roots,
     maxResults,
     maxFileBytes,
