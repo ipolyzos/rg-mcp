@@ -11,7 +11,7 @@ production.
 Please report security-sensitive issues **privately** so we can assess and ship a
 fix before public disclosure.
 
-1. **Preferred:** Use [GitHub Security Advisories](https://github.com/ipolyzos/rg-mcp/security/advisories/new) for this repository (if enabled for your account).
+1. **Preferred:** Use [GitHub Security Advisories](https://github.com/ipolyzos/text-search-mcp/security/advisories/new) for this repository (if enabled for your account).
 2. **Alternative:** Open a regular issue labeled `security` only if you cannot use private advisories — avoid posting exploit details in public comments until acknowledged.
 
 Include: affected version or commit, reproduction steps, and impact (confidentiality / integrity / availability), without weapons-grade exploit dumps.

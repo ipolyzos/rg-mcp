@@ -3,6 +3,6 @@
   "timeout": "20s",
   "ignorePatterns": [
     { "pattern": "^mailto:" },
-    { "pattern": "^https://github\\.com/ipolyzos/rg-mcp" }
+    { "pattern": "^https://github\\.com/ipolyzos/text-search-mcp" }
   ]
 }
