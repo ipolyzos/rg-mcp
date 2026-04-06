@@ -6,9 +6,9 @@ labels: bug
 
 ## Environment
 
-- rg-mcp version / commit:
+- text-search-mcp version / commit:
 - Node.js version:
-- `RG_MCP_BACKEND` and ripgrep available? (`which rg`)
+- `TEXT_SEARCH_MCP_BACKEND` (or legacy `RG_MCP_BACKEND`) and ripgrep available? (`which rg`)
 
 ## Steps to reproduce
 
