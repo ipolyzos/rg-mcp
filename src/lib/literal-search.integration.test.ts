@@ -25,7 +25,7 @@ function baseCtx(root: string): ToolContext {
 
 describe.skipIf(!hasRg)('runSearchText (ripgrep)', () => {
   it('treats pattern as literal (-F), not regex', async () => {
-    const tmp = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-lit-'));
+    const tmp = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-lit-'));
     const root = await realpath(path.resolve(tmp));
     await writeFile(
       path.join(root, 'sample.txt'),
@@ -42,7 +42,7 @@ describe.skipIf(!hasRg)('runSearchText (ripgrep)', () => {
   });
 
   it('sets truncated and match_limit when maxResults is reached', async () => {
-    const tmp = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-cap-'));
+    const tmp = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-cap-'));
     const root = await realpath(path.resolve(tmp));
     await writeFile(path.join(root, 'm.txt'), 'x\nx\nx\n', 'utf8');
     const ctx = baseCtx(root);
@@ -53,7 +53,7 @@ describe.skipIf(!hasRg)('runSearchText (ripgrep)', () => {
   });
 
   it('honors includeGlob and caseSensitive: false', async () => {
-    const tmp = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-glob-'));
+    const tmp = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-glob-'));
     const root = await realpath(path.resolve(tmp));
     await mkdir(path.join(root, 'src'), { recursive: true });
     await writeFile(path.join(root, 'src', 'needle.ts'), 'CamelCaseToken\n', 'utf8');

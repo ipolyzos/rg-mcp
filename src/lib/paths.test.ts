@@ -50,14 +50,14 @@ describe('assertRelativeSearchPath', () => {
 
 describe('resolveSearchTargets', () => {
   it('returns all roots when subpath omitted', async () => {
-    const a = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-a-'));
-    const b = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-b-'));
+    const a = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-a-'));
+    const b = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-b-'));
     const targets = await resolveSearchTargets([a, b], undefined);
     expect(new Set(targets)).toEqual(new Set([path.resolve(a), path.resolve(b)]));
   });
 
   it('resolves nested directory under a root', async () => {
-    const root = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-root-'));
+    const root = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-root-'));
     await mkdir(path.join(root, 'src', 'nested'), { recursive: true });
     const targets = await resolveSearchTargets([root], path.join('src', 'nested'));
     expect(targets).toHaveLength(1);
@@ -65,7 +65,7 @@ describe('resolveSearchTargets', () => {
   });
 
   it('rejects path traversal', async () => {
-    const root = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-tr-'));
+    const root = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-tr-'));
     await expect(resolveSearchTargets([root], '..')).rejects.toMatchObject({
       code: 'path_traversal',
     });
@@ -75,7 +75,7 @@ describe('resolveSearchTargets', () => {
   });
 
   it('rejects absolute subpaths', async () => {
-    const root = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-abs-'));
+    const root = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-abs-'));
     await expect(resolveSearchTargets([root], '/etc/passwd')).rejects.toMatchObject({
       code: 'path_not_relative',
     });
@@ -84,21 +84,21 @@ describe('resolveSearchTargets', () => {
 
 describe('resolveAllowedRootSubset', () => {
   it('returns full list when root omitted', async () => {
-    const a = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-rs-a-'));
-    const b = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-rs-b-'));
+    const a = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-rs-a-'));
+    const b = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-rs-b-'));
     const roots = [path.resolve(a), path.resolve(b)];
     await expect(resolveAllowedRootSubset(roots, undefined)).resolves.toEqual(roots);
   });
 
   it('returns single canonical root when it matches config', async () => {
-    const root = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-rs-one-'));
+    const root = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-rs-one-'));
     const canon = path.resolve(root);
     await expect(resolveAllowedRootSubset([canon], canon)).resolves.toEqual([canon]);
   });
 
   it('rejects root not in allowlist', async () => {
-    const allowed = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-rs-ok-'));
-    const other = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-rs-bad-'));
+    const allowed = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-rs-ok-'));
+    const other = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-rs-bad-'));
     await expect(resolveAllowedRootSubset([path.resolve(allowed)], path.resolve(other))).rejects.toMatchObject(
       { code: 'path_outside_roots' },
     );
@@ -107,7 +107,7 @@ describe('resolveAllowedRootSubset', () => {
 
 describe('resolveExplicitSearchFiles', () => {
   it('resolves and sorts file paths', async () => {
-    const root = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-ex-'));
+    const root = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-ex-'));
     await writeFile(path.join(root, 'a.txt'), 'x', 'utf8');
     const r = path.resolve(root);
     const files = await resolveExplicitSearchFiles([r], ['a.txt']);
@@ -115,7 +115,7 @@ describe('resolveExplicitSearchFiles', () => {
   });
 
   it('rejects directories with path_not_file', async () => {
-    const root = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-exd-'));
+    const root = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-exd-'));
     await mkdir(path.join(root, 'sub'), { recursive: true });
     const r = path.resolve(root);
     await expect(resolveExplicitSearchFiles([r], ['sub'])).rejects.toMatchObject({

@@ -1,11 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { mkdir, mkdtemp, realpath, writeFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { loadConfig, parseAllowedRootsList, ConfigError } from './config.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { ConfigError, loadConfig, parseAllowedRootsList } from './config.js';
 
 /** Clear env keys for both current and legacy prefixes (tests remain deterministic). */
 function clearSearchMcpEnv(): void {
+  /* eslint-disable @typescript-eslint/no-dynamic-delete -- selective cleanup of known keys */
   for (const k of [
     'TEXT_SEARCH_MCP_CONFIG',
     'TEXT_SEARCH_MCP_ALLOWED_ROOTS',
@@ -32,6 +33,7 @@ function clearSearchMcpEnv(): void {
   ]) {
     delete process.env[k];
   }
+  /* eslint-enable @typescript-eslint/no-dynamic-delete */
 }
 
 describe('parseAllowedRootsList', () => {

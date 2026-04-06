@@ -25,7 +25,7 @@ function baseCtx(root: string): ToolContext {
 
 describe.skipIf(!hasRg)('runSearchRegex (ripgrep)', () => {
   it('matches with Rust regex and returns matchText from JSON', async () => {
-    const tmp = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-re-'));
+    const tmp = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-re-'));
     const root = await realpath(path.resolve(tmp));
     await writeFile(path.join(root, 't.txt'), 'id: 42 and id: 7\n', 'utf8');
     const ctx = baseCtx(root);
@@ -36,7 +36,7 @@ describe.skipIf(!hasRg)('runSearchRegex (ripgrep)', () => {
   });
 
   it('returns structured failure for invalid pattern before rg', async () => {
-    const tmp = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-re-bad-'));
+    const tmp = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-re-bad-'));
     const root = await realpath(path.resolve(tmp));
     const ctx = baseCtx(root);
     const out = await runSearchRegex(ctx, { pattern: '(' });
@@ -48,7 +48,7 @@ describe.skipIf(!hasRg)('runSearchRegex (ripgrep)', () => {
   });
 
   it('rejects newline in pattern unless multiline', async () => {
-    const tmp = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-re-nl-'));
+    const tmp = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-re-nl-'));
     const root = await realpath(path.resolve(tmp));
     const ctx = baseCtx(root);
     const out = await runSearchRegex(ctx, { pattern: 'a\nb' });
@@ -58,7 +58,7 @@ describe.skipIf(!hasRg)('runSearchRegex (ripgrep)', () => {
   });
 
   it('multiline + dotall can span lines', async () => {
-    const tmp = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-re-ml-'));
+    const tmp = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-re-ml-'));
     const root = await realpath(path.resolve(tmp));
     await mkdir(path.join(root, 'src'), { recursive: true });
     await writeFile(path.join(root, 'src', 'x.txt'), 'START\nEND\n', 'utf8');
@@ -73,7 +73,7 @@ describe.skipIf(!hasRg)('runSearchRegex (ripgrep)', () => {
   });
 
   it('fails when backend is grep', async () => {
-    const tmp = await mkdtemp(path.join(os.tmpdir(), 'rg-mcp-re-grep-'));
+    const tmp = await mkdtemp(path.join(os.tmpdir(), 'text-search-mcp-re-grep-'));
     const root = await realpath(path.resolve(tmp));
     const ctx: ToolContext = {
       ...baseCtx(root),
