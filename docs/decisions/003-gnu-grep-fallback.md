@@ -11,7 +11,7 @@ variant complicates argv construction and testing.
 
 ## Decision
 
-When **`RG_MCP_BACKEND`** resolves to **`grep`**, startup runs **`grep --version`**
+When **`TEXT_SEARCH_MCP_BACKEND`** (legacy **`RG_MCP_BACKEND`**) resolves to **`grep`**, startup runs **`grep --version`**
 and requires an identifiable **GNU** implementation. Non-GNU grep fails
 configuration fast.
 

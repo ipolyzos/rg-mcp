@@ -20,9 +20,9 @@ Typical response: triage within several business days; critical issues prioritiz
 
 ## Threat model (summary)
 
-rg-mcp is designed as a **read-only** MCP server:
+text-search-mcp is designed as a **read-only** MCP server:
 
-- **Filesystem:** Searches are restricted to configured **`RG_MCP_ALLOWED_ROOTS`** (canonical directories at startup). Tool arguments cannot escape to arbitrary paths when validation and path resolution behave as documented.
+- **Filesystem:** Searches are restricted to configured **`TEXT_SEARCH_MCP_ALLOWED_ROOTS`** (legacy **`RG_MCP_ALLOWED_ROOTS`**; canonical directories at startup). Tool arguments cannot escape to arbitrary paths when validation and path resolution behave as documented.
 - **Subprocess:** Only **`rg`** or **`grep`** is spawned with **`shell: false`** and **argv arrays** — no shell interpolation of user patterns.
 - **Transport:** MCP runs on **stdin/stdout**; logs use **stderr**. A compromised host process could still exfiltrate data via tools — **trust the MCP client and machine boundary** like any local agent.
 
@@ -36,7 +36,7 @@ We do **not** claim:
 
 ### Hardening hints
 
-- Prefer **`RG_MCP_BACKEND=rg`** and pin **`rg`** / **`grep`** paths in hardened environments if you add a binary allowlist feature later.
+- Prefer **`TEXT_SEARCH_MCP_BACKEND=rg`** and pin **`rg`** / **`grep`** paths in hardened environments if you add a binary allowlist feature later (legacy **`RG_MCP_BACKEND`**).
 - Run with **least-privilege OS user** and minimal **read** access to only the roots that must be searchable.
 - Do not pass untrusted **config files** with expanded `allowedRoots` beyond what operators intend.
 
