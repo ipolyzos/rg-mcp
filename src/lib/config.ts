@@ -74,6 +74,15 @@ function parseIntEnvFirst(keys: readonly string[]): number | undefined {
   return undefined;
 }
 
+/** First non-empty env value from keys, left to right. */
+function firstNonEmptyEnv(keys: readonly string[]): string | undefined {
+  for (const k of keys) {
+    const v = process.env[k];
+    if (v !== undefined && v !== '') return v;
+  }
+  return undefined;
+}
+
 /**
  * Resolve each configured root to a real directory path, ensure it exists,
  * dedupe after canonicalization, and reject non-directory paths.
@@ -113,14 +122,14 @@ async function readConfigFile(filePath: string): Promise<Partial<RgMcpConfig>> {
     rawText = await readFile(filePath, 'utf8');
   } catch (e) {
     throw new ConfigError(
-      `Cannot read RG_MCP_CONFIG file ${filePath}: ${e instanceof Error ? e.message : String(e)}`,
+      `Cannot read TEXT_SEARCH_MCP_CONFIG (or legacy RG_MCP_CONFIG) file ${filePath}: ${e instanceof Error ? e.message : String(e)}`,
     );
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawText) as unknown;
   } catch {
-    throw new ConfigError(`RG_MCP_CONFIG must contain valid JSON: ${filePath}`);
+    throw new ConfigError(`Config file must contain valid JSON: ${filePath}`);
   }
   const f = fileSchema.safeParse(parsed);
   if (!f.success) {
@@ -147,47 +156,65 @@ async function readConfigFile(filePath: string): Promise<Partial<RgMcpConfig>> {
 }
 
 export async function loadConfig(): Promise<RgMcpConfig> {
-  const filePath = process.env.RG_MCP_CONFIG;
+  const filePath = firstNonEmptyEnv(['TEXT_SEARCH_MCP_CONFIG', 'RG_MCP_CONFIG']);
   const fromFile =
-    filePath === undefined || filePath === ''
+    filePath === undefined
       ? ({} satisfies Partial<RgMcpConfig>)
       : await readConfigFile(path.resolve(filePath));
 
   const envList =
+    parseAllowedRootsList(process.env.TEXT_SEARCH_MCP_ALLOWED_ROOTS) ??
     parseAllowedRootsList(process.env.RG_MCP_ALLOWED_ROOTS) ??
+    parseAllowedRootsList(process.env.TEXT_SEARCH_MCP_ROOTS) ??
     parseAllowedRootsList(process.env.RG_MCP_ROOTS);
   const rawRoots =
     envList !== undefined ? envList.map((r) => path.resolve(r)) : fromFile.roots;
 
   if (rawRoots === undefined || rawRoots.length === 0) {
     throw new ConfigError(
-      'No allowed roots configured. Set RG_MCP_ALLOWED_ROOTS (or legacy RG_MCP_ROOTS), or RG_MCP_CONFIG with roots/allowedRoots.',
+      'No allowed roots configured. Set TEXT_SEARCH_MCP_ALLOWED_ROOTS (or TEXT_SEARCH_MCP_ROOTS), legacy RG_MCP_ALLOWED_ROOTS / RG_MCP_ROOTS, or TEXT_SEARCH_MCP_CONFIG / RG_MCP_CONFIG with roots/allowedRoots.',
     );
   }
 
   const roots = await normalizeAllowedRoots(rawRoots);
 
   const maxResults =
-    parseIntEnv('RG_MCP_MAX_RESULTS') ?? fromFile.maxResults ?? defaults.maxResults;
+    parseIntEnvFirst(['TEXT_SEARCH_MCP_MAX_RESULTS', 'RG_MCP_MAX_RESULTS']) ??
+    fromFile.maxResults ??
+    defaults.maxResults;
   const maxFileBytes =
-    parseIntEnvFirst(['RG_MCP_MAX_FILE_SIZE', 'RG_MCP_MAX_FILE_BYTES']) ??
+    parseIntEnvFirst([
+      'TEXT_SEARCH_MCP_MAX_FILE_SIZE',
+      'TEXT_SEARCH_MCP_MAX_FILE_BYTES',
+      'RG_MCP_MAX_FILE_SIZE',
+      'RG_MCP_MAX_FILE_BYTES',
+    ]) ??
     fromFile.maxFileBytes ??
     defaults.maxFileBytes;
   const maxSnippetLength =
-    parseIntEnvFirst(['RG_MCP_MAX_SNIPPET_LENGTH', 'RG_MCP_MAX_SNIPPET']) ??
+    parseIntEnvFirst([
+      'TEXT_SEARCH_MCP_MAX_SNIPPET_LENGTH',
+      'TEXT_SEARCH_MCP_MAX_SNIPPET',
+      'RG_MCP_MAX_SNIPPET_LENGTH',
+      'RG_MCP_MAX_SNIPPET',
+    ]) ??
     fromFile.maxSnippetLength ??
     defaults.maxSnippetLength;
   const processTimeoutMs =
-    parseIntEnv('RG_MCP_PROCESS_TIMEOUT_MS') ??
+    parseIntEnvFirst(['TEXT_SEARCH_MCP_PROCESS_TIMEOUT_MS', 'RG_MCP_PROCESS_TIMEOUT_MS']) ??
     fromFile.processTimeoutMs ??
     defaults.processTimeoutMs;
   const maxOutputBytes =
-    parseIntEnv('RG_MCP_MAX_OUTPUT_BYTES') ?? fromFile.maxOutputBytes ?? defaults.maxOutputBytes;
+    parseIntEnvFirst(['TEXT_SEARCH_MCP_MAX_OUTPUT_BYTES', 'RG_MCP_MAX_OUTPUT_BYTES']) ??
+    fromFile.maxOutputBytes ??
+    defaults.maxOutputBytes;
 
-  const envBackend = process.env.RG_MCP_BACKEND;
+  const envBackend = firstNonEmptyEnv(['TEXT_SEARCH_MCP_BACKEND', 'RG_MCP_BACKEND']);
   const backendParsed = z.enum(['rg', 'grep', 'auto']).safeParse(envBackend);
-  if (envBackend !== undefined && envBackend !== '' && !backendParsed.success) {
-    throw new ConfigError('RG_MCP_BACKEND must be one of: rg, grep, auto');
+  if (envBackend !== undefined && !backendParsed.success) {
+    throw new ConfigError(
+      'TEXT_SEARCH_MCP_BACKEND must be one of: rg, grep, auto (legacy RG_MCP_BACKEND is also accepted)',
+    );
   }
   const backend = backendParsed.success
     ? backendParsed.data
