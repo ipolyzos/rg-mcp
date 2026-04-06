@@ -59,7 +59,7 @@ Path or **`explicitFiles`** resolution failed under allowed roots.
 |--------|---------|
 | `path_not_relative` | User path must be relative to a root (no absolute / UNC / drive paths as API input). |
 | `path_traversal` | `..` segments or normalization would escape the root. |
-| `path_outside_roots` | Resolved path is not under **`RG_MCP_ALLOWED_ROOTS`**. |
+| `path_outside_roots` | Resolved path is not under **`TEXT_SEARCH_MCP_ALLOWED_ROOTS`** (legacy **`RG_MCP_ALLOWED_ROOTS`**). |
 | `path_not_file` | **`explicitFiles`** entry is missing or not a regular file. |
 
 Payload includes **`message`** and **`hint`** for stable client UX.

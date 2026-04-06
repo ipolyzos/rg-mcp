@@ -1,6 +1,6 @@
 # Development
 
-Workflow for working on rg-mcp from a checkout. Code map and PR checklist: [contributing.md](contributing.md). Common issues: [troubleshooting.md](troubleshooting.md).
+Workflow for working on text-search-mcp from a checkout. Code map and PR checklist: [contributing.md](contributing.md). Common issues: [troubleshooting.md](troubleshooting.md).
 
 ---
 
@@ -27,7 +27,7 @@ Source layout highlights: `src/index.ts` (entry), `src/server.ts` (MCP server + 
 ## Local testing
 
 ```bash
-export RG_MCP_ALLOWED_ROOTS="$PWD"
+export TEXT_SEARCH_MCP_ALLOWED_ROOTS="$PWD"
 npm run build
 npm start
 ```

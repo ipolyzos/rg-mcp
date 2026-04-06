@@ -1,4 +1,4 @@
-# rg-mcp
+# text-search-mcp
 
 **Read-only code search over [Model Context Protocol](https://modelcontextprotocol.io) (stdio)** — backed by [ripgrep](https://github.com/BurntSushi/ripgrep) (`rg`) with an optional **GNU grep** fallback. Hosts (IDEs, agents, scripts) get **validated, schema-versioned JSON** instead of ad-hoc shell pipelines.
 
@@ -22,34 +22,34 @@ npm run build
 Global or monorepo usage after build:
 
 ```bash
-npm link   # optional: makes `rg-mcp` available on PATH
+npm link   # optional: makes `text-search-mcp` available on PATH
 ```
 
-The **`rg-mcp`** binary is declared in `package.json` (`bin` → `dist/index.js`). Set **`RG_MCP_ALLOWED_ROOTS`** (or `RG_MCP_CONFIG`) before clients connect. Full env tables and behavior: **[docs/user-guide.md](docs/user-guide.md)**.
+The **`text-search-mcp`** binary is declared in `package.json` (`bin` → `dist/index.js`). Set **`TEXT_SEARCH_MCP_ALLOWED_ROOTS`** (or `TEXT_SEARCH_MCP_CONFIG`) before clients connect; **`RG_MCP_*` variables remain supported** as legacy aliases. Full env tables and behavior: **[docs/user-guide.md](docs/user-guide.md)**.
 
 ---
 
 ## Connecting an MCP client (stdio)
 
-The server speaks MCP over **stdin/stdout**. Configure the host with a **command**, optional **`args`**, and **environment** (at minimum **`RG_MCP_ALLOWED_ROOTS`** for real workspaces).
+The server speaks MCP over **stdin/stdout**. Configure the host with a **command**, optional **`args`**, and **environment** (at minimum **`TEXT_SEARCH_MCP_ALLOWED_ROOTS`** for real workspaces).
 
 **Example — local checkout** (use absolute paths on your machine):
 
 ```json
 {
   "mcpServers": {
-    "rg-mcp": {
+    "text-search-mcp": {
       "command": "node",
-      "args": ["/absolute/path/to/rg-mcp/dist/index.js"],
+      "args": ["/absolute/path/to/text-search-mcp/dist/index.js"],
       "env": {
-        "RG_MCP_ALLOWED_ROOTS": "/absolute/path/to/repo"
+        "TEXT_SEARCH_MCP_ALLOWED_ROOTS": "/absolute/path/to/repo"
       }
     }
   }
 }
 ```
 
-- **Cursor:** merge the `rg-mcp` entry into `mcpServers` in Cursor MCP settings (user or project).
+- **Cursor:** merge the `text-search-mcp` entry into `mcpServers` in Cursor MCP settings (user or project).
 - **Other hosts:** same idea — `command` + `args` + `env`; avoid unnecessary shell wrappers so arguments are not re-parsed.
 
 Prefer **`npm run build`** so `dist/index.js` exists. After changing roots or upgrading the server, **restart the MCP session** so the host spawns a new process. More tool examples and response shapes: **[docs/examples.md](docs/examples.md)**.
